@@ -1,3 +1,10 @@
+/**
+ * A small span-based chart parser. The chart shares each symbol/span node
+ * across all derivations, so ambiguity is stored compactly rather than
+ * resolved during parsing. Parse-tree enumeration and scoring are separate
+ * operations below.
+ */
+
 export interface ChartToken {
   type: string;
   text: string;
@@ -6,16 +13,19 @@ export interface ChartToken {
   sourceEnd: number;
 }
 
+/** A terminal is matched against an input token; a nonterminal against a chart span. */
 export type GrammarSymbol =
   | { kind: "terminal"; type: string }
   | { kind: "nonterminal"; type: string };
 
+/** Operator data is metadata for scoring; it does not change grammar matching. */
 export interface OperatorMetadata {
   symbol: string;
   precedence: number;
   associativity: "left" | "right" | "none";
 }
 
+/** One production in the context-free grammar. Rule ids identify derivations. */
 export interface ProductionRule {
   id: string;
   lhs: string;
@@ -79,9 +89,15 @@ const isForestNode = (child: ForestChild): child is ForestNode =>
 const isParseTree = (child: ParseTreeChild): child is ParseTree =>
   "ruleId" in child;
 
+// NUL separators make the symbol and numeric span components unambiguous.
 const spanKey = (type: string, start: number, end: number): string =>
   `${type}\u0000${start}\u0000${end}`;
 
+/**
+ * Builds a packed parse forest for a fixed input and grammar. Each chart node
+ * represents one nonterminal over one half-open token span; alternatives on
+ * that node preserve the competing ways to derive the same span.
+ */
 export class ChartParser {
   private readonly rules: ProductionRule[];
 
@@ -101,10 +117,13 @@ export class ChartParser {
       ruleIds.add(rule.id);
     }
 
+    // Zero-width and cyclic unit rules need special algorithms. Reject them
+    // rather than let a finite-span chart contain unbounded derivation chains.
     this.assertAcyclicUnitProductions(rules);
     this.rules = rules;
   }
 
+  /** Parse all spans, then require the requested start symbol to cover input. */
   parse(tokens: ChartToken[], rootType: string): ParseForest {
     const chart = new Map<string, ForestNode>();
     const alternativeKeys = new Map<string, Set<string>>();
@@ -130,9 +149,13 @@ export class ChartParser {
         const end = start + spanLength;
         let changed: boolean;
 
+        // Revisit this span while rules add new alternatives. This fixed point
+        // supports left-recursive grammars without discarding earlier parses.
         do {
           changed = false;
           for (const rule of this.rules) {
+            // Match one production from left to right. Terminals consume one
+            // token; nonterminals may consume any already-built subspan.
             const match = (
               rhsIndex: number,
               position: number,
@@ -142,6 +165,8 @@ export class ChartParser {
                 if (position !== end) return;
 
                 const parent = nodeFor(rule.lhs, start, end);
+                // Identical rule/children combinations are duplicate work;
+                // different child nodes remain separate ambiguous readings.
                 const alternativeKey = `${rule.id}\u0000${children
                   .map((child) =>
                     isForestNode(child)
@@ -194,6 +219,7 @@ export class ChartParser {
 
     return {
       tokens: tokens.slice(),
+      // Exclude incomplete nodes created while trying possible productions.
       nodes: Array.from(chart.values()).filter(
         (node) => node.alternatives.length > 0
       ),
@@ -202,6 +228,9 @@ export class ChartParser {
   }
 
   private assertAcyclicUnitProductions(rules: ProductionRule[]): void {
+    // A unit rule has no terminals and does not shorten the covered span.
+    // Cycles among such rules would make a forest node recursively contain
+    // itself, which bounded tree enumeration cannot turn into finite trees.
     const edges = new Map<string, string[]>();
     for (const rule of rules) {
       if (rule.rhs.length === 1 && rule.rhs[0].kind === "nonterminal") {
@@ -228,6 +257,10 @@ export class ChartParser {
   }
 }
 
+/**
+ * Expands the packed forest into at most `limit` concrete trees. The forest
+ * can represent exponentially many readings, so callers must choose a bound.
+ */
 export function enumerateParses(
   root: ForestNode,
   limit = 128
@@ -249,6 +282,8 @@ export function enumerateParses(
     const trees: ParseTree[] = [];
 
     for (const alternative of node.alternatives) {
+      // Each child contributes a set of choices; combining them forms the
+      // Cartesian product of derivations for this production.
       let combinations: ParseTreeChild[][] = [[]];
 
       for (const child of alternative.children) {
@@ -298,6 +333,10 @@ export class LinearFeatureScorer {
     this.weights = { ...initialWeights };
   }
 
+  /**
+   * Count rule usage and precedence/associativity inversions in one tree.
+   * Counts let a single learned weight apply consistently to repeated evidence.
+   */
   features(tree: ParseTree): Record<string, number> {
     const features: Record<string, number> = {};
     const add = (name: string): void => {
@@ -307,6 +346,8 @@ export class LinearFeatureScorer {
     const visit = (node: ParseTree): void => {
       add(`rule:${node.ruleId}`);
       if (node.operator) {
+        // Only operator-bearing child roots can violate parent precedence or
+        // associativity; ordinary grammar nesting is not an operator conflict.
         for (const [side, child] of [
           ["left", node.children[0]],
           ["right", node.children[node.children.length - 1]],
@@ -371,6 +412,9 @@ export class LinearFeatureScorer {
     const preferredScoreBefore = this.score(preferred);
     const rejectedScoreBefore = this.score(rejected);
     const scoreDifference = rejectedScoreBefore - preferredScoreBefore;
+    // A linear update along the feature-difference vector raises the chosen
+    // parse above the rejected one by at least learningRate. Scale the step
+    // when needed so the requested margin is reached in this single update.
     const step = Math.max(
       learningRate,
       (scoreDifference + learningRate) / squaredMagnitude
@@ -398,6 +442,7 @@ export class LinearFeatureScorer {
     const previousWeights = this.weightHistory.pop();
     if (!previousWeights) return false;
 
+    // Restore the full snapshot so undo exactly reverses one preference event.
     for (const feature of Object.keys(this.weights)) delete this.weights[feature];
     Object.assign(this.weights, previousWeights);
     return true;

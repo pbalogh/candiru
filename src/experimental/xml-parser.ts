@@ -1,3 +1,9 @@
+/**
+ * XML-subset experiment built on the shared chart parser. The grammar handles
+ * recursive structure; a later validation pass checks constraints such as
+ * matching tag names that context-free productions cannot express here.
+ */
+
 import {
   ChartParser,
   enumerateParses,
@@ -29,6 +35,8 @@ const nonterminal = (type: string): GrammarSymbol => ({
   type,
 });
 
+// Names are token values, not grammar symbols. This lets the chart recognize
+// nested element structure; opening/closing-name equality is checked later.
 const xmlRules: ProductionRule[] = [
   { id: "document-element", lhs: "XML_DOCUMENT", rhs: [nonterminal("ELEMENT")] },
   {
@@ -157,6 +165,8 @@ const namedReferences = new Map<string, string>([
 ]);
 
 function isXmlCharacter(codePoint: number): boolean {
+  // XML 1.0 permits tab, line feed, carriage return, and the listed Unicode
+  // ranges. Surrogate code points and other control characters are excluded.
   return codePoint === 0x9 || codePoint === 0xa || codePoint === 0xd ||
     (codePoint >= 0x20 && codePoint <= 0xd7ff) ||
     (codePoint >= 0xe000 && codePoint <= 0xfffd) ||
@@ -173,6 +183,8 @@ function assertXmlCharacters(value: string): void {
 }
 
 function decodeReferences(value: string): string {
+  // Decode only the five predefined names and numeric character references.
+  // DTD-defined names are intentionally unsupported by this demonstration.
   let decoded = "";
   let cursor = 0;
   while (cursor < value.length) {
@@ -213,6 +225,7 @@ function isWhitespace(character: string): boolean {
 }
 
 function readName(source: string, start: number): { name: string; end: number } {
+  // This is the demo's ASCII XML-name subset, not the full Unicode Name rule.
   const match = source.slice(start).match(/^[A-Za-z_:][A-Za-z0-9._:-]*/);
   if (!match) {
     throw new SyntaxError(`Expected an XML name at position ${start}.`);
@@ -231,6 +244,8 @@ function tokenizeXml(source: string): ChartToken[] {
       sourceEnd: end,
     });
   };
+  // Depth distinguishes ignorable whitespace outside the document element
+  // from text nodes inside it. The grammar later enforces one root element.
   let position = source.charCodeAt(0) === 0xfeff ? 1 : 0;
   let depth = 0;
 
@@ -257,6 +272,8 @@ function tokenizeXml(source: string): ChartToken[] {
         throw new SyntaxError("The sequence ']]>' is not allowed in XML text.");
       }
       decodeReferences(text);
+      // Outside the root, whitespace separates document miscellany and is
+      // omitted; inside an element, whitespace is real character data.
       if (depth > 0 || !Array.from(text).every(isWhitespace)) {
         append("TEXT", textStart, position, text);
       }
@@ -347,6 +364,8 @@ function tokenizeXml(source: string): ChartToken[] {
         throw new SyntaxError("XML attribute values cannot contain '<'.");
       }
       decodeReferences(value);
+      // Keep the raw value after validating its references; the tree builder
+      // decodes it when materializing the attribute value.
       append("ATTRIBUTE_VALUE", valueStart, valueEnd, value);
       position = valueEnd + 1;
     }
@@ -418,6 +437,8 @@ function findSemanticError(tree: ParseTree): string | undefined {
         seen.add(name);
       }
     } else {
+      // A context-free grammar cannot compare two token values. Do this
+      // structural check on each candidate tree after parsing instead.
       const startTag = childTree(tree, "START_TAG");
       const endTag = childTree(tree, "END_TAG");
       const openingName = startTag && childToken(startTag, "NAME")?.text;
@@ -451,6 +472,8 @@ function parseAttributes(tree: ParseTree): Record<string, string> | undefined {
   if (entries.length === 0) return undefined;
   const attributes: Record<string, string> = {};
   for (const [name, value] of entries) {
+    // Define data properties explicitly so names such as "__proto__" cannot
+    // mutate the prototype of the returned object.
     Object.defineProperty(attributes, name, {
       value,
       enumerable: true,
@@ -482,6 +505,8 @@ function buildContentItem(tree: ParseTree): XmlTreeNode {
 }
 
 function buildContent(tree: ParseTree): XmlTreeNode[] {
+  // The left-recursive CONTENT rules encode a sequence as one item or an
+  // earlier sequence followed by an item; rebuild it in source order.
   if (tree.ruleId === "content-one") {
     const item = childTree(tree, "CONTENT_ITEM");
     return item ? [buildContentItem(item)] : [];
@@ -535,6 +560,8 @@ function firstDescendant(tree: ParseTree, type: string): ParseTree | undefined {
 export function parseXmlDocument(source: string): XmlParseResult {
   const tokens = tokenizeXml(source);
   const forest = new ChartParser(xmlRules).parse(tokens, "XML_DOCUMENT");
+  // The chart may retain structurally valid but semantically invalid trees.
+  // Try a bounded number until tag-name and duplicate-attribute checks pass.
   const enumeration = enumerateParses(forest.root, 256);
   let semanticError: string | undefined;
   const tree = enumeration.parses.find((candidate) => {
