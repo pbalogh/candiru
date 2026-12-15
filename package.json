@@ -7,6 +7,8 @@
     "webpack": "webpack",
     "build": "npm run typecheck && npm run webpack && cp index.html build/index.html && cp css/style.css build/css/style.css && cp build/js/candiru.bundle.js js/candiru.bundle.js && cp build/js/candiru.bundle.js.map js/candiru.bundle.js.map",
     "typecheck": "tsc --noEmit",
+    "typecheck:chart": "tsc --noEmit -p tsconfig.chart.json",
+    "test:chart": "mocha test/ChartParserSpec.js",
     "babel": {
       "presets": [
         "es2015"
@@ -29,9 +31,10 @@
     "jquery": "latest",
     "mocha": "latest",
     "onchange": "latest",
-    "webpack": "^5.101.3",
-    "webpack-cli": "^4.2.0",
     "ts-loader": "^9.5.2",
-    "typescript": "^5.8.3"
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.3",
+    "webpack": "^5.101.3",
+    "webpack-cli": "^4.2.0"
   }
 }
