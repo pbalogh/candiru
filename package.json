@@ -5,19 +5,26 @@
   "main": "index.js",
   "scripts": {
     "webpack": "webpack",
+    "build": "npm run typecheck && npm run webpack && cp index.html build/index.html && cp css/style.css build/css/style.css && cp build/js/candiru.bundle.js js/candiru.bundle.js && cp build/js/candiru.bundle.js.map js/candiru.bundle.js.map",
+    "typecheck": "tsc --noEmit",
+    "typecheck:chart": "tsc --noEmit -p tsconfig.chart.json",
+    "test:chart": "mocha test/ChartParserSpec.js test/TinyProgramSpec.js test/XmlChartParserSpec.js test/NaturalLanguageSpec.js test/NaturalLanguageDatasetSpec.js test/SemanticFeedbackSpec.js",
+    "evaluate:language": "node scripts/evaluateNaturalLanguageDataset.js",
+    "generate:language": "node scripts/generateSyntheticLanguageDataset.js",
     "babel": {
       "presets": [
         "es2015"
       ]
     },
-    "test": "mocha --compilers js:babel-core/register test/*Spec.js",
-    "watch": "onchange 'src/**.js' 'src/**/**.js' -- npm run webpack",
+    "test": "mocha --require test/registerBabel.js test/ParserSpec.js && npm run test:chart",
+    "watch": "onchange 'src/**.js' 'src/**/**.js' 'src/**/*.ts' -- npm run build",
     "start": "http-server"
   },
   "author": "",
   "license": "ISC",
   "devDependencies": {
     "@babel/core": "^7.12.9",
+    "@babel/register": "7.12.13",
     "@babel/preset-env": "^7.12.7",
     "babel-loader": "^8.2.2",
     "bower": "^1.8.0",
@@ -26,7 +33,10 @@
     "jquery": "latest",
     "mocha": "latest",
     "onchange": "latest",
-    "webpack": "^5.9.0",
+    "ts-loader": "^9.5.2",
+    "ts-node": "^10.9.2",
+    "typescript": "^5.8.3",
+    "webpack": "^5.101.3",
     "webpack-cli": "^4.2.0"
   }
 }

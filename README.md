@@ -1,36 +1,45 @@
 # Candiru
-A bottom-up deterministic parser with lookahead of 1 (so far). Written in ES6 using Babel and Webpack to transpile and bundle.
 
-Live demo is [here](https://pbalogh.github.io/candiru/).
+Candiru is a small parser project with a local interactive lab for a controlled-English experiment, a tiny programming language, an XML subset, boolean expressions, and arithmetic. The natural-language prototype compares three semantic approaches over a shared TypeScript span chart.
 
-Written what seems like a lifetime ago, before React and Typescript were my daily bread and butter. Shows its many flaws under the hood, but it's a fun way to put in some structured content and visualize its parse tree.
+**Live demo:** [pbalogh.github.io/candiru](https://pbalogh.github.io/candiru/)
 
-node_modules isn't committed, of course, so 'npm install' to get things going.
+## Run locally
 
-```npm test``` to run the mocha tests, ```npm run watch``` to have it watch for changes to code and use webpack rebuild the bundle.
+```sh
+npm install
+npm test
+npm run build
+npm start
+```
 
-## Overview
-The pulldown lets you choose between three different types of input statements that Candiru can parse: booleans, XML, and arithmetic.
+Open the local address printed by `http-server` (usually `http://localhost:8080`). The demo is self-contained and does not send expressions to a server. `npm run build` type-checks the TypeScript application and experiment, bundles the demo, and refreshes the static files in `build/` and the root-level local bundle.
 
-## Creating and Using Candiru Classes
-In the Javascript function that serves as the callback for the pulldown's change event, you can see that arrays of tokens and nonterminals are created and then passed to a utility class (e.g., Boolius, XMLius, Mathius). The utility class passes those token and nonterminal definitions to a Candiru Lexer and a Candiru Parser, and creates any Visitor objects that might be needed by the Parser. 
+## Parser lab
 
-## Visitors
-This demo uses D3 to visualize the data produced by parsing statements into a parse tree and then evaluating that tree to get a final return value (and to assign values to various nodes in the tree during the evaluation process). 
-### JSON Visitors (evaluation-time)
-Since D3 consumes JSON, every Parser will need some kind of JSON-creating visitor to apply to the final parse tree. Generally, the root of the parse tree is told to call a visit with that evaluation visitor. E.g.:
-```parseTree[0].visit( myJSONcreatingVisitor );```
+- **Boolean:** `AND`, `OR`, `XOR`, and `NOT` (or `&&`, `||`, `^`, and `!`), parentheses, and boolean literals. Variable chips toggle the current evaluation state.
+- **Arithmetic:** addition, subtraction, multiplication, division, exponentiation, and parentheses. Decimal literals are preserved during evaluation.
+- **Programming:** sequential `let` bindings, `print` statements, variables, and arithmetic expressions.
+- **XML subset:** one root element with ASCII names, nested and empty elements, text, comments, quoted attributes, and predefined or numeric character references. The chart parses recursive structure; a post-parse constraint check enforces matching start/end tag names and unique attributes. DTDs, processing instructions, declared entities, and namespace resolution are not implemented.
+- **Controlled English:** a curated lexicon and grammar for proper names, determiners, nouns, transitive verbs, and one prepositional phrase. The chart preserves both NP- and VP-attachment readings. `sLTN`, XGBoost-style trees, and FGA are inspectable proof-of-concept scorers over this tiny domain—not trained or validated general-language models. The FGA view demonstrates typed grade-2 role/filler bindings; it deliberately leaves equally well-typed readings unresolved.
 
+The chart parser keeps multiple derivations in a packed forest rather than committing to one reduction order. A separate linear feature scorer exposes the rule, precedence, and associativity evidence used to rank parses, and supports traceable updates from explicit parse preferences. The prototype rejects empty productions and cyclic unit productions; bounded parse enumeration reports when it truncates results.
 
-### Parse-Time Visitor
-However, the XML parser also needs a parse-time visitor to enforce XML rules such as the one that opening and closing tags must have the same tag name, etc. And the Boolean statement needs an evaluation-time Visitor in order to know if a variable such as "c" or "a" has a value of true or false at any given moment.)
+The **Inspect grammar & semantic checks** disclosure shows each mode's productions and the constraints that run outside the grammar. Preference updates stay in memory for the current page session; they are not persisted or sent to a server.
 
-And the Boolean parser needs a parse-time visitor as well, to handle variables. For example, you can pass it a state object like { a : true, b : false }, and the lexer will see that there are variable identifiers named "a" and "b", but it will need a visitor to do the work of looking inside the state object for a variable by a particular name and to know what type it is ("BOOLEAN", in this case). Typing is important, as the grammar used by the Boolean parser defines reductions for a "BOOLEAN" variables but has nothing for, say, "STRING" or "FLOAT" or "INT" variables.
+Syntax and tokenization errors are displayed in the editor. Use the mode's run button or press `Ctrl+Enter` / `⌘+Enter` to parse or evaluate.
 
-## Next steps: 
-  - D3 parse tree for XML should have mouseover handling (e.g., if node has "attributes", show in modal)
-  - Better display for parsing and lexing errors (using try/catch)
-  - HTML pages are throwing lexer errors for '"'
-  - Visitor classes need clearer naming -- right now, default assumption is that a visitor is an Evaluation visitor
-  - Set up packaging correctly. boolius.js shouldn't be the entry file -- or, if it is, it certainly shouldn't be the only thing in module.exports! (export default class is not right)
-  
+## Project layout
+
+- `src/experimental/chart-parser.ts` contains the span chart, packed forest, bounded derivation enumeration, and feature scorer.
+- `src/experimental/natural-language.ts` contains the controlled-English grammar, curated lexicon, and three explicitly limited semantic-engine demonstrations.
+- `data/natural-language/` defines a versioned annotation format and authored/synthetic sets. Run `npm run generate:language` to regenerate the controlled synthetic development set, then `npm run evaluate:language -- data/natural-language/synthetic.v1.json` to inspect current engine rankings. Synthetic scores only verify the pipeline; they do not measure natural-language generalization or replace licensed corpus benchmarks and reviewed judgments.
+- In the natural-language lab, ambiguous NP/VP readings can be annotated with calibrated probabilities. Judgments stay in browser-local storage and can be exported as JSON; they are not sent to a server and do not yet change the demo's rankings. See `training/README.md` for the local EWT/XGBoost experiment and the still-untrained semantic LTN.
+- `src/experimental/xml-parser.ts` defines the supported XML grammar, scanner, and post-parse well-formedness constraints.
+- `src/demo.ts` connects the parser modes to the UI and draws native SVG parse trees.
+- `src/lexer.js`, `src/parser.js`, and the visitor/factory modules contain the original parser retained for its existing tests and reference implementation.
+- `index.html` and `css/style.css` are the local app shell and styles; generated static copies are under `build/`.
+
+## Tests and development
+
+`npm test` runs the legacy specs and focused parser-experiment specs. Use `npm run test:chart` for just the chart and experiment tests, `npm run typecheck` for the application, and `npm run typecheck:chart` for the experiments. `npm run watch` rebuilds the demo when source files change.

@@ -128,7 +128,7 @@ export default class MathJSONVisitor{
       {
         if( nonterminalOrToken.type.toUpperCase().indexOf( "NUM_LIT" ) > -1 )
         {
-          return parseInt( nonterminalOrToken._stringIMatched );
+          return parseFloat( nonterminalOrToken._stringIMatched );
         }
         throw new Error("nonterminalOrToken.type is " + nonterminalOrToken.type );
         return null;

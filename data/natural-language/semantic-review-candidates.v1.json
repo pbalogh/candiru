@@ -1,0 +1,85 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "candiru-semantic-review-candidates-v1",
+  "purpose": "human-semantic-review-candidates",
+  "license": "ISC",
+  "status": "partially-reviewed",
+  "annotationGuidance": "For each item, first mark every acceptable reading, then assign calibrated posterior probabilities from 0 to 100 that sum to 100. Estimate the probability conditioned on the supplied context and your linguistic and world-knowledge priors. NP means the PP modifies the preceding noun phrase; VP means it modifies the event. A reading judged unacceptable should receive probability 0. Leave probabilities null until a person supplies them.",
+  "examples": [
+    {
+      "id": "bare-telescope",
+      "groupId": "telescope-attachment",
+      "context": null,
+      "text": "John saw the man with the telescope.",
+      "candidateReadings": [
+        {
+          "attachment": "NP",
+          "paraphrase": "John saw a man who had the telescope."
+        },
+        {
+          "attachment": "VP",
+          "paraphrase": "John used the telescope to see the man."
+        }
+      ],
+      "decision": {
+        "acceptableAttachments": [
+          "NP",
+          "VP"
+        ],
+        "posteriorProbabilities": null,
+        "reviewedBy": "user"
+      },
+      "reviewStatus": "probability-pending"
+    },
+    {
+      "id": "instrument-context",
+      "groupId": "telescope-attachment",
+      "context": "John picked up a telescope and looked through it. Then he saw the man with the telescope.",
+      "text": "John saw the man with the telescope.",
+      "candidateReadings": [
+        {
+          "attachment": "NP",
+          "paraphrase": "John saw a man who had the telescope."
+        },
+        {
+          "attachment": "VP",
+          "paraphrase": "John used the telescope to see the man."
+        }
+      ],
+      "decision": {
+        "acceptableAttachments": [
+          "NP",
+          "VP"
+        ],
+        "posteriorProbabilities": {
+          "NP": 60,
+          "VP": 40
+        },
+        "reviewedBy": "user"
+      },
+      "reviewStatus": "reviewed"
+    },
+    {
+      "id": "property-context",
+      "groupId": "hat-attachment",
+      "context": "The man was wearing a tall hat that hid part of his face. John saw the man with the hat.",
+      "text": "John saw the man with the hat.",
+      "candidateReadings": [
+        {
+          "attachment": "NP",
+          "paraphrase": "John saw a man who had the hat."
+        },
+        {
+          "attachment": "VP",
+          "paraphrase": "John used the hat to see the man."
+        }
+      ],
+      "decision": {
+        "acceptableAttachments": null,
+        "posteriorProbabilities": null,
+        "reviewedBy": null
+      },
+      "reviewStatus": "pending"
+    }
+  ]
+}

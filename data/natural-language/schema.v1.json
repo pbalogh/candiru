@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Candiru natural-language attachment dataset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "datasetId",
+    "purpose",
+    "license",
+    "description",
+    "examples"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "datasetId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "purpose": {
+      "enum": ["showcase", "synthetic-development", "corpus-benchmark"],
+      "description": "Showcase data is for demonstration; synthetic-development data checks the pipeline but does not measure linguistic generalization; corpus-benchmark data has fixed evaluation splits and corpus provenance."
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "examples": {
+      "description": "In benchmark datasets, keep related examples in the same split to prevent leakage.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text",
+          "split",
+          "source",
+          "annotationType",
+          "acceptableAttachments",
+          "rationale"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "split": {
+            "description": "Use train, validation, or test for development and benchmark data; showcase for authored demo examples.",
+            "enum": ["train", "validation", "test", "showcase"]
+          },
+          "groupId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional grouping key; examples in one group must stay in the same split."
+          },
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "license"],
+            "properties": {
+              "kind": {
+                "enum": ["project-authored", "synthetic", "external"]
+              },
+              "reference": {
+                "type": "string",
+                "minLength": 1
+              },
+              "license": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "annotationType": {
+            "enum": [
+              "curated-acceptable-set",
+              "synthetic-scene",
+              "treebank-syntactic",
+              "human-semantic-judgment"
+            ],
+            "description": "States what the label represents; do not mix syntactic treebank labels with semantic judgments as if they were equivalent."
+          },
+          "acceptableAttachments": {
+            "description": "Each array is one acceptable reading's PP attachments, ordered by span from left to right. Use an empty array for a sentence with no PP.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/attachmentSet"
+            }
+          },
+          "preferredAttachments": {
+            "description": "Optional single preferred reading, represented with the same ordered attachment labels; it must also appear in acceptableAttachments.",
+            "$ref": "#/$defs/attachmentSet"
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "attachmentSet": {
+      "type": "array",
+      "items": {
+        "enum": ["NP", "VP"]
+      }
+    }
+  }
+}
