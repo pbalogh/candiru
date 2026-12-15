@@ -33,6 +33,7 @@ Syntax and tokenization errors are displayed in the editor. Use the mode's run b
 
 - `src/experimental/chart-parser.ts` contains the span chart, packed forest, bounded derivation enumeration, and feature scorer.
 - `src/experimental/natural-language.ts` contains the controlled-English grammar, curated lexicon, and three explicitly limited semantic-engine demonstrations.
+- `data/natural-language/` defines a versioned annotation format and a small authored showcase set. Run `npm run evaluate:language` to compare current engine rankings against its acceptable readings. This is a pipeline smoke test, not a benchmark; the real models need a separate, provenance-checked training corpus and held-out evaluation split.
 - `src/experimental/xml-parser.ts` defines the supported XML grammar, scanner, and post-parse well-formedness constraints.
 - `src/demo.ts` connects the parser modes to the UI and draws native SVG parse trees.
 - `src/lexer.js`, `src/parser.js`, and the visitor/factory modules contain the original parser retained for its existing tests and reference implementation.

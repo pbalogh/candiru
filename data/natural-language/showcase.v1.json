@@ -1,0 +1,51 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "candiru-controlled-english-showcase-v1",
+  "purpose": "showcase",
+  "license": "ISC",
+  "description": "Small project-authored examples for checking data flow and candidate-ranking behavior. Not a training or benchmark corpus.",
+  "examples": [
+    {
+      "id": "ambiguous-telescope-attachment",
+      "text": "John saw the man with the telescope.",
+      "split": "showcase",
+      "source": {
+        "kind": "project-authored",
+        "license": "ISC"
+      },
+      "acceptableAttachments": [
+        ["NP"],
+        ["VP"]
+      ],
+      "rationale": "The sentence is intentionally ambiguous; both noun-phrase and verb-phrase attachment are acceptable readings."
+    },
+    {
+      "id": "typed-instrument-attachment",
+      "text": "The astronomer observed the star with the telescope.",
+      "split": "showcase",
+      "source": {
+        "kind": "project-authored",
+        "license": "ISC"
+      },
+      "acceptableAttachments": [
+        ["VP"]
+      ],
+      "preferredAttachments": ["VP"],
+      "rationale": "The intended showcase reading treats the telescope as an instrument of observing, rather than as a possessor of the star."
+    },
+    {
+      "id": "book-coercion-no-attachment",
+      "text": "Maya began the book.",
+      "split": "showcase",
+      "source": {
+        "kind": "project-authored",
+        "license": "ISC"
+      },
+      "acceptableAttachments": [
+        []
+      ],
+      "preferredAttachments": [],
+      "rationale": "This example checks a single non-PP reading and the lexicon's telic book coercion."
+    }
+  ]
+}

@@ -8,7 +8,8 @@
     "build": "npm run typecheck && npm run webpack && cp index.html build/index.html && cp css/style.css build/css/style.css && cp build/js/candiru.bundle.js js/candiru.bundle.js && cp build/js/candiru.bundle.js.map js/candiru.bundle.js.map",
     "typecheck": "tsc --noEmit",
     "typecheck:chart": "tsc --noEmit -p tsconfig.chart.json",
-    "test:chart": "mocha test/ChartParserSpec.js test/TinyProgramSpec.js test/XmlChartParserSpec.js test/NaturalLanguageSpec.js",
+    "test:chart": "mocha test/ChartParserSpec.js test/TinyProgramSpec.js test/XmlChartParserSpec.js test/NaturalLanguageSpec.js test/NaturalLanguageDatasetSpec.js",
+    "evaluate:language": "node scripts/evaluateNaturalLanguageDataset.js",
     "babel": {
       "presets": [
         "es2015"

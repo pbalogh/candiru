@@ -1,0 +1,108 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Candiru natural-language attachment dataset",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "datasetId",
+    "purpose",
+    "license",
+    "description",
+    "examples"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "datasetId": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    },
+    "purpose": {
+      "enum": ["showcase", "benchmark"],
+      "description": "Showcase data is for demonstration and pipeline checks; benchmark data has fixed evaluation splits and corpus provenance."
+    },
+    "license": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "examples": {
+      "description": "In benchmark datasets, keep related examples in the same split to prevent leakage.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "text",
+          "split",
+          "source",
+          "acceptableAttachments",
+          "rationale"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1
+          },
+          "split": {
+            "description": "Use train, validation, or test for benchmarks; showcase for authored demo examples.",
+            "enum": ["train", "validation", "test", "showcase"]
+          },
+          "source": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kind", "license"],
+            "properties": {
+              "kind": {
+                "enum": ["project-authored", "external"]
+              },
+              "reference": {
+                "type": "string",
+                "minLength": 1
+              },
+              "license": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "acceptableAttachments": {
+            "description": "Each array is one acceptable reading's PP attachments, ordered by span from left to right. Use an empty array for a sentence with no PP.",
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "$ref": "#/$defs/attachmentSet"
+            }
+          },
+          "preferredAttachments": {
+            "description": "Optional single preferred reading, represented with the same ordered attachment labels; it must also appear in acceptableAttachments.",
+            "$ref": "#/$defs/attachmentSet"
+          },
+          "rationale": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "attachmentSet": {
+      "type": "array",
+      "items": {
+        "enum": ["NP", "VP"]
+      }
+    }
+  }
+}
