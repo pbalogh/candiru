@@ -1,6 +1,11 @@
 import Lexer from "./lexer";
 import { parseXmlDocument } from "./experimental/xml-parser";
 import {
+  describeLanguageEngine,
+  naturalLanguageRules,
+  parseNaturalLanguage,
+} from "./experimental/natural-language";
+import {
   ChartParser,
   LinearFeatureScorer,
   enumerateParses,
@@ -14,6 +19,11 @@ import type {
   ParseTreeChild,
   ProductionRule,
 } from "./experimental/chart-parser";
+import type {
+  LanguageCandidate,
+  LanguageEngine,
+  LanguageExperimentResult,
+} from "./experimental/natural-language";
 
 type TokenDefinition = [RegExp, string, boolean?];
 type ChartMode = "boolean" | "arithmetic" | "program";
@@ -48,7 +58,7 @@ type LegacyToken = {
   start: number;
   length: number;
 };
-type DemoMode = ChartMode | "xml";
+type DemoMode = ChartMode | "xml" | "language";
 
 const booleanTokens: TokenDefinition[] = [
   [/\s+/, "", true],
@@ -227,7 +237,28 @@ const modeDetails: Record<DemoMode, {
   samples: string[];
   sampleLabels: string[];
   answerLabel: string;
+  grammarIntro: string;
+  grammarChecks: string[];
 }> = {
+  language: {
+    title: "Controlled English",
+    badge: "EXPERIMENTAL",
+    hint: "Compare how three small semantic models interpret the same sentence parses.",
+    samples: [
+      "John saw the man with the telescope.",
+      "The astronomer observed the star with the telescope.",
+      "Maya began the book.",
+    ],
+    sampleLabels: ["Two plausible readings", "Type pressure", "Book coercion"],
+    answerLabel: "SELECTED READING",
+    grammarIntro:
+      "A deliberately small English fragment. The chart keeps both noun-phrase and verb-phrase attachments.",
+    grammarChecks: [
+      "The lexicon is hand-curated; this is not a general English parser.",
+      "The semantic engines are prototypes and do not learn from a corpus.",
+      "At most one prepositional phrase is interpreted in each sentence.",
+    ],
+  },
   boolean: {
     title: "Boolean expression",
     badge: "SPAN CHART",
@@ -239,6 +270,11 @@ const modeDetails: Record<DemoMode, {
     ],
     sampleLabels: ["Precedence", "Ambiguous logic", "Nested logic"],
     answerLabel: "EXPRESSION VALUE",
+    grammarIntro: "Boolean expressions use one shared BOOLEAN nonterminal; precedence is scored after chart parsing.",
+    grammarChecks: [
+      "AND, XOR, and OR have decreasing conventional precedence; NOT binds most tightly.",
+      "Boolean variable values are local to this page session.",
+    ],
   },
   arithmetic: {
     title: "Arithmetic expression",
@@ -251,29 +287,45 @@ const modeDetails: Record<DemoMode, {
     ],
     sampleLabels: ["Precedence", "Decimals", "Associativity"],
     answerLabel: "CALCULATED VALUE",
+    grammarIntro: "Arithmetic expressions share one NUMERIC nonterminal; operator metadata guides the feature scorer.",
+    grammarChecks: [
+      "Power is right-associative; multiplication and division bind more tightly than addition and subtraction.",
+      "The chart preserves alternative derivations before the scorer ranks them.",
+    ],
   },
   xml: {
     title: "XML document",
     badge: "SPAN CHART",
     hint: "Explore this XML subset: nested tags, comments, text, and attributes.",
     samples: [
-      '<library><book genre="science">A small parse tree</book></library>',
+      '<!-- curated sample --><library><book genre="science">A &amp; B</book><book genre="poetry"/></library>',
       '<note mood="curious">Hello, parser!</note>',
     ],
-    sampleLabels: ["Nested tags", "Simple element"],
+    sampleLabels: ["Nested structure", "Simple element"],
     answerLabel: "DOCUMENT STATUS",
+    grammarIntro: "A single XML-like root with recursive elements, mixed content, and optional attribute lists.",
+    grammarChecks: [
+      "The scanner accepts ASCII names, quoted attributes, comments, and predefined or numeric character references.",
+      "Matching opening/closing names and duplicate attributes are checked after parsing.",
+      "This subset does not support DTDs, namespaces, or declared entities.",
+    ],
   },
   program: {
     title: "Tiny program",
     badge: "SPAN CHART",
     hint: "Use let to bind numbers and print to show results.",
     samples: [
-      "let price = 3 + 2 * 4;\nprint price;",
+      "let subtotal = 3 + 2 * 4;\nlet tax = subtotal / 10;\nprint subtotal + tax;",
       "let average = (8.5 + 3.5) / 4;\nprint average;",
       "let answer = 2 ^ 3 ^ 2;\nprint answer;",
     ],
-    sampleLabels: ["Variables", "Decimals", "Power ambiguity"],
+    sampleLabels: ["Multi-step total", "Decimals", "Power ambiguity"],
     answerLabel: "PROGRAM OUTPUT",
+    grammarIntro: "A straight-line language: programs are sequences of let and print statements.",
+    grammarChecks: [
+      "Statements execute in order; a variable must be declared before it is read.",
+      "Names cannot be redeclared; each numeric expression keeps its chart alternatives.",
+    ],
   },
 };
 
@@ -313,8 +365,10 @@ const chartUpdateCounts: Record<ChartMode, number> = {
 };
 const initialCandidateDisplayCount = 5;
 const maxDisplayedSpans = 80;
-let currentMode: DemoMode = "boolean";
+let currentMode: DemoMode = "language";
 let activeChartResult: ActiveChartResult | null = null;
+let currentLanguageEngine: LanguageEngine = "sLTN";
+let selectedLanguageKey: string | null = null;
 let showAllCandidates = false;
 
 function getElement<T extends HTMLElement>(id: string): T {
@@ -323,6 +377,55 @@ function getElement<T extends HTMLElement>(id: string): T {
     throw new Error(`Missing demo element: #${id}`);
   }
   return element as T;
+}
+
+function formatGrammar(rules: ProductionRule[]): string {
+  const grouped = new Map<string, string[]>();
+  for (const rule of rules) {
+    const right = rule.rhs.map((symbol) => {
+      if (symbol.kind === "nonterminal") return symbol.type;
+      return /^[A-Z_]+$/.test(symbol.type)
+        ? `<${symbol.type}>`
+        : JSON.stringify(symbol.type);
+    }).join(" ");
+    const alternatives = grouped.get(rule.lhs) ?? [];
+    alternatives.push(right);
+    grouped.set(rule.lhs, alternatives);
+  }
+  return Array.from(grouped.entries())
+    .map(([left, alternatives]) => `${left} ::= ${alternatives.join(" | ")}`)
+    .join("\n");
+}
+
+function renderGrammarDetails(mode: DemoMode): void {
+  const details = modeDetails[mode];
+  const grammar = mode === "language"
+    ? formatGrammar(naturalLanguageRules)
+    : mode === "boolean"
+      ? formatGrammar(booleanChartRules)
+      : mode === "arithmetic"
+        ? formatGrammar(arithmeticChartRules)
+        : mode === "program"
+          ? formatGrammar(programChartRules)
+          : [
+              "Document ::= Comment* Element Comment*",
+              "Element ::= StartTag Content EndTag | StartTag EndTag | SelfClosingTag",
+              "Content ::= (Text | Comment | Element)+",
+              "StartTag ::= '<' Name Attribute* '>'",
+              "EndTag ::= '</' Name '>'",
+              "Attribute ::= Name '=' QuotedValue",
+            ].join("\n");
+
+  getElement<HTMLParagraphElement>("grammar-intro").textContent =
+    details.grammarIntro;
+  getElement<HTMLPreElement>("grammar-rules").textContent = grammar;
+  const checks = getElement<HTMLUListElement>("grammar-checks");
+  checks.replaceChildren();
+  for (const note of details.grammarChecks) {
+    const item = document.createElement("li");
+    item.textContent = note;
+    checks.append(item);
+  }
 }
 
 function toChartTokens(tokens: LegacyToken[]): ChartToken[] {
@@ -658,6 +761,7 @@ function showError(message: string): void {
   const error = getElement<HTMLDivElement>("error-message");
   error.textContent = message;
   error.hidden = false;
+  getElement<HTMLElement>("language-explorer").hidden = true;
   getElement<HTMLDivElement>("chart-inspector").hidden = true;
   getElement<HTMLDivElement>("tree-container").replaceChildren();
   getElement<HTMLElement>("answer-value").textContent = "—";
@@ -763,6 +867,7 @@ function renderSpanChart(forest: ParseForest): void {
 }
 
 function renderChartInspector(result: ActiveChartResult): void {
+  getElement<HTMLElement>("language-explorer").hidden = true;
   const inspector = getElement<HTMLDivElement>("chart-inspector");
   inspector.hidden = false;
   getElement<HTMLHeadingElement>("chart-heading-title").textContent =
@@ -839,6 +944,7 @@ function renderChartInspector(result: ActiveChartResult): void {
 }
 
 function renderXmlChartInspector(forest: ParseForest): void {
+  getElement<HTMLElement>("language-explorer").hidden = true;
   getElement<HTMLDivElement>("chart-inspector").hidden = false;
   getElement<HTMLHeadingElement>("chart-heading-title").textContent =
     "XML structure";
@@ -853,6 +959,118 @@ function renderXmlChartInspector(forest: ParseForest): void {
   getElement<HTMLDetailsElement>("scoring-details").hidden = true;
   getElement<HTMLDetailsElement>("span-details").hidden = false;
   renderSpanChart(forest);
+}
+
+function parseTreeToNode(tree: ParseTree): ParseNode {
+  return {
+    name: tree.type,
+    children: tree.children.map((child) =>
+      isParseTreeChild(child)
+        ? parseTreeToNode(child)
+        : { name: child.type, value: child.text }
+    ),
+  };
+}
+
+function languageScoreLabel(engine: LanguageEngine, score: number): string {
+  if (engine === "sLTN") return `${Math.round(score * 100)}% satisfaction`;
+  if (engine === "XGBoost") return `margin ${score.toFixed(2)}`;
+  return score >= 1 ? "well typed" : "type mismatch";
+}
+
+function renderLanguageCandidate(
+  result: LanguageExperimentResult,
+  candidate: LanguageCandidate,
+): void {
+  selectedLanguageKey = candidate.key;
+  getElement<HTMLElement>("answer-label").textContent =
+    `SELECTED READING · ${result.candidates.findIndex(({ key }) => key === candidate.key) + 1} OF ${result.candidates.length}`;
+  getElement<HTMLElement>("answer-value").textContent =
+    languageScoreLabel(currentLanguageEngine, candidate.score);
+  getElement<HTMLElement>("answer-detail").textContent =
+    candidate.interpretation;
+  getElement<HTMLDivElement>("answer-card").classList.remove(
+    "has-error",
+    "is-true",
+    "is-false",
+  );
+  renderTree(parseTreeToNode(candidate.tree));
+  renderLanguageCandidates(result);
+}
+
+function renderLanguageCandidates(result: LanguageExperimentResult): void {
+  const explorer = getElement<HTMLElement>("language-explorer");
+  explorer.hidden = false;
+  const description = describeLanguageEngine(currentLanguageEngine);
+  getElement<HTMLParagraphElement>("language-engine-detail").textContent =
+    description.detail;
+  getElement<HTMLParagraphElement>("language-engine-caveat").textContent =
+    description.caveat;
+
+  const list = getElement<HTMLDivElement>("language-candidates");
+  list.replaceChildren();
+  for (const [index, candidate] of result.candidates.entries()) {
+    const selected = candidate.key === selectedLanguageKey;
+    const card = document.createElement("article");
+    card.className = `language-candidate${selected ? " is-selected" : ""}`;
+    const choose = document.createElement("button");
+    choose.className = "language-candidate-select";
+    choose.type = "button";
+    choose.setAttribute("aria-pressed", String(selected));
+    const expression = document.createElement("code");
+    expression.className = "language-candidate-expression";
+    expression.textContent = `READING ${index + 1}: ${candidate.reading}`;
+    const score = document.createElement("span");
+    score.className = "language-candidate-score";
+    score.textContent = languageScoreLabel(currentLanguageEngine, candidate.score);
+    choose.append(expression, score);
+    choose.addEventListener("click", () => renderLanguageCandidate(result, candidate));
+    const meaning = document.createElement("p");
+    meaning.className = "language-candidate-meaning";
+    meaning.textContent = candidate.interpretation;
+    const evidence = document.createElement("ul");
+    evidence.className = "language-candidate-evidence";
+    for (const itemText of candidate.evidence) {
+      const item = document.createElement("li");
+      item.textContent = itemText;
+      evidence.append(item);
+    }
+    card.append(choose, meaning, evidence);
+    list.append(card);
+  }
+}
+
+function renderLanguageInspector(result: LanguageExperimentResult): void {
+  const chartInspector = getElement<HTMLDivElement>("chart-inspector");
+  chartInspector.hidden = false;
+  getElement<HTMLHeadingElement>("chart-heading-title").textContent =
+    "Shared sentence chart";
+  getElement<HTMLSpanElement>("chart-badge").textContent = "PACKED FOREST";
+  getElement<HTMLDivElement>("parse-candidates").hidden = true;
+  getElement<HTMLButtonElement>("show-more-parses").hidden = true;
+  getElement<HTMLDivElement>("learning-row").hidden = true;
+  getElement<HTMLDetailsElement>("scoring-details").hidden = true;
+  getElement<HTMLDetailsElement>("span-details").hidden = false;
+  renderSpanChart(result.forest);
+  getElement<HTMLParagraphElement>("chart-summary").textContent =
+    `${result.candidates.length} complete parse${result.candidates.length === 1 ? "" : "s"}; changing engines changes semantic scores, not the shared chart.`;
+}
+
+function runLanguageDemo(statement: string): void {
+  const result = parseNaturalLanguage(statement, currentLanguageEngine);
+  const first = result.candidates[0];
+  if (!first) {
+    throw new Error("The sentence chart has no complete reading.");
+  }
+  if (!result.candidates.some(({ key }) => key === selectedLanguageKey)) {
+    selectedLanguageKey = first.key;
+  }
+  renderLanguageInspector(result);
+  const selected = result.candidates.find(({ key }) => key === selectedLanguageKey);
+  if (!selected) {
+    throw new Error("The selected sentence reading is no longer available.");
+  }
+  renderLanguageCandidate(result, selected);
 }
 
 function teachCandidate(result: ActiveChartResult, candidateKey: string): void {
@@ -976,12 +1194,16 @@ function evaluate(): void {
   getElement<HTMLDivElement>("answer-card").classList.remove("has-error");
   getElement<HTMLElement>("answer-label").textContent = modeDetails[currentMode].answerLabel;
   getElement<HTMLElement>("learning-status").textContent =
-    currentMode !== "xml" && chartUpdateCounts[currentMode] > 0
+    currentMode !== "xml" && currentMode !== "language" &&
+        chartUpdateCounts[currentMode] > 0
       ? `${chartUpdateCounts[currentMode]} preference update${chartUpdateCounts[currentMode] === 1 ? "" : "s"} retained for this session.`
       : "Choose a reading, then teach the scorer what you prefer.";
 
   try {
-    if (currentMode === "xml") {
+    if (currentMode === "language") {
+      activeChartResult = null;
+      runLanguageDemo(statement);
+    } else if (currentMode === "xml") {
       activeChartResult = null;
       const result = runXml(statement);
       renderXmlChartInspector(result.forest);
@@ -1169,11 +1391,14 @@ function changeMode(mode: DemoMode): void {
   getElement<HTMLSpanElement>("language-pill").textContent = details.badge;
   getElement<HTMLElement>("editor-hint").textContent = details.hint;
   getElement<HTMLLabelElement>("statement-label").textContent =
-    mode === "xml" ? "XML document to parse" :
-      mode === "program" ? "Program to run" : "Expression to parse";
+    mode === "language" ? "Controlled-English sentence" :
+      mode === "xml" ? "XML document to parse" :
+        mode === "program" ? "Program to run" : "Expression to parse";
   getElement<HTMLElement>("run-button-label").textContent =
-    mode === "xml" ? "Parse XML" :
-      mode === "program" ? "Run program" : "Parse expression";
+    mode === "language" ? "Explore readings" :
+      mode === "xml" ? "Parse XML" :
+        mode === "program" ? "Run program" : "Parse expression";
+  renderGrammarDetails(mode);
   getElement<HTMLTextAreaElement>("statement").value = details.samples[0];
   document.querySelectorAll<HTMLButtonElement>(".sample-button").forEach((button, index) => {
     button.textContent = details.sampleLabels[index] ?? "Sample";
@@ -1195,6 +1420,14 @@ export function startDemo(): void {
     if (!activeChartResult) return;
     showAllCandidates = !showAllCandidates;
     renderChartInspector(activeChartResult);
+  });
+  getElement<HTMLSelectElement>("language-engine").addEventListener("change", (event) => {
+    const engine = (event.currentTarget as HTMLSelectElement).value as LanguageEngine;
+    if (engine !== "sLTN" && engine !== "XGBoost" && engine !== "FGA") {
+      throw new Error(`Unknown natural-language engine: ${engine}.`);
+    }
+    currentLanguageEngine = engine;
+    if (currentMode === "language") evaluate();
   });
   getElement<HTMLTextAreaElement>("statement").addEventListener("keydown", (event) => {
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
@@ -1218,5 +1451,5 @@ export function startDemo(): void {
     });
   });
   getElement<HTMLTextAreaElement>("statement").addEventListener("input", renderVariables);
-  changeMode("boolean");
+  changeMode("language");
 }

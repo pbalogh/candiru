@@ -25,25 +25,29 @@
       <section class="intro">
         <div class="eyebrow"><span class="eyebrow-line"></span> A tiny parser with a big picture</div>
         <h1>See how input<br><span>becomes a syntax tree.</span></h1>
-        <p>Explore ambiguity in logic, arithmetic, a tiny language, and an XML subset with an experimental span chart.</p>
+        <p>Compare experimental ways to read a sentence, inspect a small program and XML structure, then zoom in on ambiguity in logic and arithmetic.</p>
       </section>
 
       <nav class="mode-tabs" aria-label="Choose a parser">
-        <button class="mode-tab is-active" data-mode="boolean" type="button" aria-pressed="true">
+        <button class="mode-tab is-active" data-mode="language" type="button" aria-pressed="true">
+          <span class="mode-icon mode-icon-language" aria-hidden="true">Aa</span>
+          <span><strong>Natural language</strong><small>Compare semantic engines</small></span>
+        </button>
+        <button class="mode-tab" data-mode="program" type="button" aria-pressed="false">
+          <span class="mode-icon mode-icon-code" aria-hidden="true">fn</span>
+          <span><strong>Programming</strong><small>Variables & output</small></span>
+        </button>
+        <button class="mode-tab" data-mode="xml" type="button" aria-pressed="false">
+          <span class="mode-icon mode-icon-xml" aria-hidden="true">&lt;/&gt;</span>
+          <span><strong>XML</strong><small>Elements & attributes</small></span>
+        </button>
+        <button class="mode-tab" data-mode="boolean" type="button" aria-pressed="false">
           <span class="mode-icon mode-icon-bool" aria-hidden="true">∧</span>
           <span><strong>Boolean</strong><small>Logic & variables</small></span>
         </button>
         <button class="mode-tab" data-mode="arithmetic" type="button" aria-pressed="false">
           <span class="mode-icon mode-icon-math" aria-hidden="true">∑</span>
           <span><strong>Arithmetic</strong><small>Competing parses</small></span>
-        </button>
-        <button class="mode-tab" data-mode="xml" type="button" aria-pressed="false">
-          <span class="mode-icon mode-icon-xml" aria-hidden="true">&lt;/&gt;</span>
-          <span><strong>XML</strong><small>Elements & attributes</small></span>
-        </button>
-        <button class="mode-tab" data-mode="program" type="button" aria-pressed="false">
-          <span class="mode-icon mode-icon-code" aria-hidden="true">fn</span>
-          <span><strong>Programming</strong><small>Variables & output</small></span>
         </button>
       </nav>
 
@@ -67,11 +71,17 @@
           <div id="variables" class="variables" aria-label="Boolean variable values"></div>
           <div id="error-message" class="error-message" role="alert" hidden></div>
           <div class="sample-row">
-            <span>Try a sample</span>
+            <span>Try an experiment</span>
             <button type="button" class="sample-button" data-sample="0">Nested logic</button>
             <button type="button" class="sample-button" data-sample="1">Short & simple</button>
             <button type="button" class="sample-button" data-sample="2">More examples</button>
           </div>
+          <details id="grammar-details" class="scoring-details grammar-details">
+            <summary>Inspect grammar & semantic checks</summary>
+            <p id="grammar-intro"></p>
+            <pre id="grammar-rules" class="grammar-rules"></pre>
+            <ul id="grammar-checks" class="grammar-checks"></ul>
+          </details>
         </div>
 
         <div class="result-panel panel">
@@ -87,6 +97,24 @@
             <strong id="answer-value">—</strong>
             <span id="answer-detail">Run an expression to see its result.</span>
           </div>
+          <section id="language-explorer" class="language-explorer" hidden aria-label="Natural language engine comparison">
+            <div class="language-explorer-heading">
+              <div>
+                <h3>Compare interpretation engines</h3>
+                <p>The same chart parses are interpreted by one experimental lens at a time.</p>
+              </div>
+              <span class="chart-badge">RESEARCH PROTOTYPES</span>
+            </div>
+            <label for="language-engine">Interpretation lens</label>
+            <select id="language-engine" class="language-engine">
+              <option value="sLTN">sLTN · soft logic constraints</option>
+              <option value="XGBoost">XGBoost · boosted-tree baseline</option>
+              <option value="FGA">FGA · geometric semantics</option>
+            </select>
+            <p id="language-engine-detail" class="language-engine-detail"></p>
+            <p id="language-engine-caveat" class="language-engine-caveat"></p>
+            <div id="language-candidates" class="language-candidates"></div>
+          </section>
           <section id="chart-inspector" class="chart-inspector" aria-label="Chart parser alternatives" hidden>
             <div class="chart-inspector-heading">
               <div>
@@ -136,7 +164,7 @@
       </section>
 
       <footer class="page-footer">
-        <span><span class="footer-mark">c</span> Logic, arithmetic, programs, and XML use a span chart; XML name constraints are checked after parsing.</span>
+        <span><span class="footer-mark">c</span> A shared span chart makes structure visible; semantic engines are small, inspectable experiments.</span>
         <span class="footer-right">Built to make parsing visible.</span>
       </footer>
     </main>
