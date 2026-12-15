@@ -1,0 +1,1017 @@
+{
+  "schemaVersion": 1,
+  "datasetId": "candiru-synthetic-attachment-v1",
+  "purpose": "synthetic-development",
+  "license": "ISC",
+  "description": "Deterministically generated controlled-English examples. Labels encode intended scenes; they are development data, not evidence of natural-language generalization.",
+  "examples": [
+    {
+      "id": "john-saw-man-with-telescope",
+      "groupId": "john-saw-man",
+      "text": "John saw the man with the telescope.",
+      "split": "test",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with the telescope as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "john-saw-man-with-binoculars",
+      "groupId": "john-saw-man",
+      "text": "John saw the man with the binoculars.",
+      "split": "test",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with binoculars as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "john-saw-man-with-hat",
+      "groupId": "john-saw-man",
+      "text": "John saw the man with the hat.",
+      "split": "test",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the hat as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "john-saw-man-with-badge",
+      "groupId": "john-saw-man",
+      "text": "John saw the man with the badge.",
+      "split": "test",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the badge as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "john-saw-astronomer-with-telescope",
+      "groupId": "john-saw-astronomer",
+      "text": "John saw the astronomer with the telescope.",
+      "split": "test",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with the telescope as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "john-saw-astronomer-with-binoculars",
+      "groupId": "john-saw-astronomer",
+      "text": "John saw the astronomer with the binoculars.",
+      "split": "test",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with binoculars as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "john-saw-astronomer-with-hat",
+      "groupId": "john-saw-astronomer",
+      "text": "John saw the astronomer with the hat.",
+      "split": "test",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the hat as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "john-saw-astronomer-with-badge",
+      "groupId": "john-saw-astronomer",
+      "text": "John saw the astronomer with the badge.",
+      "split": "test",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the badge as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "john-observed-man-with-telescope",
+      "groupId": "john-observed-man",
+      "text": "John observed the man with the telescope.",
+      "split": "test",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with the telescope as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "john-observed-man-with-binoculars",
+      "groupId": "john-observed-man",
+      "text": "John observed the man with the binoculars.",
+      "split": "test",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with binoculars as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "john-observed-man-with-hat",
+      "groupId": "john-observed-man",
+      "text": "John observed the man with the hat.",
+      "split": "test",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the hat as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "john-observed-man-with-badge",
+      "groupId": "john-observed-man",
+      "text": "John observed the man with the badge.",
+      "split": "test",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the badge as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "john-observed-astronomer-with-telescope",
+      "groupId": "john-observed-astronomer",
+      "text": "John observed the astronomer with the telescope.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with the telescope as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "john-observed-astronomer-with-binoculars",
+      "groupId": "john-observed-astronomer",
+      "text": "John observed the astronomer with the binoculars.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with binoculars as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "john-observed-astronomer-with-hat",
+      "groupId": "john-observed-astronomer",
+      "text": "John observed the astronomer with the hat.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the hat as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "john-observed-astronomer-with-badge",
+      "groupId": "john-observed-astronomer",
+      "text": "John observed the astronomer with the badge.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the badge as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-saw-man-with-telescope",
+      "groupId": "maya-saw-man",
+      "text": "Maya saw the man with the telescope.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with the telescope as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-saw-man-with-binoculars",
+      "groupId": "maya-saw-man",
+      "text": "Maya saw the man with the binoculars.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with binoculars as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-saw-man-with-hat",
+      "groupId": "maya-saw-man",
+      "text": "Maya saw the man with the hat.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the hat as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-saw-man-with-badge",
+      "groupId": "maya-saw-man",
+      "text": "Maya saw the man with the badge.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the badge as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-saw-astronomer-with-telescope",
+      "groupId": "maya-saw-astronomer",
+      "text": "Maya saw the astronomer with the telescope.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with the telescope as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-saw-astronomer-with-binoculars",
+      "groupId": "maya-saw-astronomer",
+      "text": "Maya saw the astronomer with the binoculars.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with binoculars as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-saw-astronomer-with-hat",
+      "groupId": "maya-saw-astronomer",
+      "text": "Maya saw the astronomer with the hat.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the hat as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-saw-astronomer-with-badge",
+      "groupId": "maya-saw-astronomer",
+      "text": "Maya saw the astronomer with the badge.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the badge as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-observed-man-with-telescope",
+      "groupId": "maya-observed-man",
+      "text": "Maya observed the man with the telescope.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with the telescope as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-observed-man-with-binoculars",
+      "groupId": "maya-observed-man",
+      "text": "Maya observed the man with the binoculars.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with binoculars as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-observed-man-with-hat",
+      "groupId": "maya-observed-man",
+      "text": "Maya observed the man with the hat.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the hat as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-observed-man-with-badge",
+      "groupId": "maya-observed-man",
+      "text": "Maya observed the man with the badge.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the badge as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-observed-astronomer-with-telescope",
+      "groupId": "maya-observed-astronomer",
+      "text": "Maya observed the astronomer with the telescope.",
+      "split": "validation",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with the telescope as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-observed-astronomer-with-binoculars",
+      "groupId": "maya-observed-astronomer",
+      "text": "Maya observed the astronomer with the binoculars.",
+      "split": "validation",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with binoculars as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-observed-astronomer-with-hat",
+      "groupId": "maya-observed-astronomer",
+      "text": "Maya observed the astronomer with the hat.",
+      "split": "validation",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the hat as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "maya-observed-astronomer-with-badge",
+      "groupId": "maya-observed-astronomer",
+      "text": "Maya observed the astronomer with the badge.",
+      "split": "validation",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the badge as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-saw-man-with-telescope",
+      "groupId": "the-astronomer-saw-man",
+      "text": "The astronomer saw the man with the telescope.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with the telescope as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-saw-man-with-binoculars",
+      "groupId": "the-astronomer-saw-man",
+      "text": "The astronomer saw the man with the binoculars.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with binoculars as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-saw-man-with-hat",
+      "groupId": "the-astronomer-saw-man",
+      "text": "The astronomer saw the man with the hat.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the hat as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-saw-man-with-badge",
+      "groupId": "the-astronomer-saw-man",
+      "text": "The astronomer saw the man with the badge.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the badge as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-saw-astronomer-with-telescope",
+      "groupId": "the-astronomer-saw-astronomer",
+      "text": "The astronomer saw the astronomer with the telescope.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with the telescope as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-saw-astronomer-with-binoculars",
+      "groupId": "the-astronomer-saw-astronomer",
+      "text": "The astronomer saw the astronomer with the binoculars.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with binoculars as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-saw-astronomer-with-hat",
+      "groupId": "the-astronomer-saw-astronomer",
+      "text": "The astronomer saw the astronomer with the hat.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the hat as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-saw-astronomer-with-badge",
+      "groupId": "the-astronomer-saw-astronomer",
+      "text": "The astronomer saw the astronomer with the badge.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the badge as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-observed-man-with-telescope",
+      "groupId": "the-astronomer-observed-man",
+      "text": "The astronomer observed the man with the telescope.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with the telescope as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-observed-man-with-binoculars",
+      "groupId": "the-astronomer-observed-man",
+      "text": "The astronomer observed the man with the binoculars.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with binoculars as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-observed-man-with-hat",
+      "groupId": "the-astronomer-observed-man",
+      "text": "The astronomer observed the man with the hat.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the hat as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-observed-man-with-badge",
+      "groupId": "the-astronomer-observed-man",
+      "text": "The astronomer observed the man with the badge.",
+      "split": "train",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the badge as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-observed-astronomer-with-telescope",
+      "groupId": "the-astronomer-observed-astronomer",
+      "text": "The astronomer observed the astronomer with the telescope.",
+      "split": "validation",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with the telescope as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-observed-astronomer-with-binoculars",
+      "groupId": "the-astronomer-observed-astronomer",
+      "text": "The astronomer observed the astronomer with the binoculars.",
+      "split": "validation",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "VP"
+        ]
+      ],
+      "preferredAttachments": [
+        "VP"
+      ],
+      "rationale": "Generated with binoculars as an instrument of the event. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-observed-astronomer-with-hat",
+      "groupId": "the-astronomer-observed-astronomer",
+      "text": "The astronomer observed the astronomer with the hat.",
+      "split": "validation",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the hat as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    },
+    {
+      "id": "the-astronomer-observed-astronomer-with-badge",
+      "groupId": "the-astronomer-observed-astronomer",
+      "text": "The astronomer observed the astronomer with the badge.",
+      "split": "validation",
+      "source": {
+        "kind": "synthetic",
+        "reference": "scripts/generateSyntheticLanguageDataset.js@1",
+        "license": "ISC"
+      },
+      "annotationType": "synthetic-scene",
+      "acceptableAttachments": [
+        [
+          "NP"
+        ]
+      ],
+      "preferredAttachments": [
+        "NP"
+      ],
+      "rationale": "Generated with the badge as a property of the person-denoting noun phrase. This is a generated intended reading, not a human judgment or a treebank gold label."
+    }
+  ]
+}

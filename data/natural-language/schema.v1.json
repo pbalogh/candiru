@@ -20,8 +20,8 @@
       "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
     },
     "purpose": {
-      "enum": ["showcase", "benchmark"],
-      "description": "Showcase data is for demonstration and pipeline checks; benchmark data has fixed evaluation splits and corpus provenance."
+      "enum": ["showcase", "synthetic-development", "corpus-benchmark"],
+      "description": "Showcase data is for demonstration; synthetic-development data checks the pipeline but does not measure linguistic generalization; corpus-benchmark data has fixed evaluation splits and corpus provenance."
     },
     "license": {
       "type": "string",
@@ -43,6 +43,7 @@
           "text",
           "split",
           "source",
+          "annotationType",
           "acceptableAttachments",
           "rationale"
         ],
@@ -56,8 +57,13 @@
             "minLength": 1
           },
           "split": {
-            "description": "Use train, validation, or test for benchmarks; showcase for authored demo examples.",
+            "description": "Use train, validation, or test for development and benchmark data; showcase for authored demo examples.",
             "enum": ["train", "validation", "test", "showcase"]
+          },
+          "groupId": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Optional grouping key; examples in one group must stay in the same split."
           },
           "source": {
             "type": "object",
@@ -65,7 +71,7 @@
             "required": ["kind", "license"],
             "properties": {
               "kind": {
-                "enum": ["project-authored", "external"]
+                "enum": ["project-authored", "synthetic", "external"]
               },
               "reference": {
                 "type": "string",
@@ -76,6 +82,15 @@
                 "minLength": 1
               }
             }
+          },
+          "annotationType": {
+            "enum": [
+              "curated-acceptable-set",
+              "synthetic-scene",
+              "treebank-syntactic",
+              "human-semantic-judgment"
+            ],
+            "description": "States what the label represents; do not mix syntactic treebank labels with semantic judgments as if they were equivalent."
           },
           "acceptableAttachments": {
             "description": "Each array is one acceptable reading's PP attachments, ordered by span from left to right. Use an empty array for a sentence with no PP.",

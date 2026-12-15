@@ -17,6 +17,7 @@ export type SemanticClass = "person" | "instrument" | "artifact" | "celestial";
 export interface LanguageCandidate {
   key: string;
   tree: ParseTree;
+  attachment: "NP" | "VP" | null;
   score: number;
   reading: string;
   interpretation: string;
@@ -87,6 +88,8 @@ const words: Record<string, { type: string; semanticClass?: SemanticClass }> = {
   door: { type: "NOUN", semanticClass: "artifact" },
   trail: { type: "NOUN", semanticClass: "artifact" },
   observatory: { type: "NOUN", semanticClass: "artifact" },
+  hat: { type: "NOUN", semanticClass: "artifact" },
+  badge: { type: "NOUN", semanticClass: "artifact" },
   saw: { type: "VERB" },
   see: { type: "VERB" },
   observed: { type: "VERB" },
@@ -423,6 +426,8 @@ const entityIndices: Record<string, number> = {
   door: 14,
   trail: 15,
   observatory: 16,
+  hat: 17,
+  badge: 18,
 };
 
 interface BladeTerm {
@@ -527,6 +532,7 @@ export function parseNaturalLanguage(
     return {
       key: parseKey(tree),
       tree,
+      attachment: semanticReading.pp?.attachment ?? null,
       score: scored.score,
       reading: readingText(tree),
       interpretation: scored.interpretation ?? baseInterpretation(semanticReading),

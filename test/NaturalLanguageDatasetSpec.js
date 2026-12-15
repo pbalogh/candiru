@@ -5,6 +5,7 @@ const {
   evaluateDataset,
   validateDataset,
 } = require("../scripts/evaluateNaturalLanguageDataset");
+const { generateDataset } = require("../scripts/generateSyntheticLanguageDataset");
 
 const dataset = JSON.parse(fs.readFileSync(
   path.resolve(__dirname, "../data/natural-language/showcase.v1.json"),
@@ -62,5 +63,26 @@ describe("Natural-language dataset and evaluation harness", () => {
     assert.strictEqual(engineReport.coverage, 0.75);
     assert.strictEqual(engineReport.unsupported[0].id, "outside-current-lexicon");
     assert.match(engineReport.unsupported[0].error, /lexicon does not include "beside"/);
+  });
+
+  it("generates reproducible, group-split synthetic development examples", () => {
+    const generated = generateDataset();
+    const groups = new Map();
+    for (const example of generated.examples) {
+      const previousSplit = groups.get(example.groupId);
+      assert(!previousSplit || previousSplit === example.split);
+      groups.set(example.groupId, example.split);
+    }
+
+    assert.strictEqual(generated.examples.length, 48);
+    assert.deepStrictEqual(generated, generateDataset());
+    assert.strictEqual(validateDataset(generated), true);
+    assert.deepStrictEqual(
+      new Set(generated.examples.map(({ split }) => split)),
+      new Set(["train", "validation", "test"]),
+    );
+    assert(generated.examples.every((example) =>
+      example.annotationType === "synthetic-scene"
+    ));
   });
 });

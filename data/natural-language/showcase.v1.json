@@ -13,6 +13,7 @@
         "kind": "project-authored",
         "license": "ISC"
       },
+      "annotationType": "curated-acceptable-set",
       "acceptableAttachments": [
         ["NP"],
         ["VP"]
@@ -27,6 +28,7 @@
         "kind": "project-authored",
         "license": "ISC"
       },
+      "annotationType": "curated-acceptable-set",
       "acceptableAttachments": [
         ["VP"]
       ],
@@ -41,6 +43,7 @@
         "kind": "project-authored",
         "license": "ISC"
       },
+      "annotationType": "curated-acceptable-set",
       "acceptableAttachments": [
         []
       ],

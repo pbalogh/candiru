@@ -1,4 +1,9 @@
 .vscode
 node_modules/
+data/external/
+training/.venv/
+training/output/
+__pycache__/
+*.py[cod]
 jspm_packages/
 

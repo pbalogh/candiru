@@ -10,6 +10,11 @@ import {
   LinearFeatureScorer,
   enumerateParses,
 } from "./experimental/chart-parser";
+import {
+  loadSemanticFeedback,
+  saveSemanticFeedback,
+  serializeSemanticFeedback,
+} from "./experimental/semantic-feedback";
 import type {
   ChartToken,
   GrammarSymbol,
@@ -24,6 +29,7 @@ import type {
   LanguageEngine,
   LanguageExperimentResult,
 } from "./experimental/natural-language";
+import type { SemanticFeedbackEntry } from "./experimental/semantic-feedback";
 
 type TokenDefinition = [RegExp, string, boolean?];
 type ChartMode = "boolean" | "arithmetic" | "program";
@@ -367,9 +373,12 @@ const initialCandidateDisplayCount = 5;
 const maxDisplayedSpans = 80;
 let currentMode: DemoMode = "language";
 let activeChartResult: ActiveChartResult | null = null;
+let activeLanguageResult: LanguageExperimentResult | null = null;
 let currentLanguageEngine: LanguageEngine = "sLTN";
 let selectedLanguageKey: string | null = null;
 let showAllCandidates = false;
+let semanticFeedbackEntries: SemanticFeedbackEntry[] = [];
+let semanticFeedbackLoadError: string | null = null;
 
 function getElement<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -998,6 +1007,146 @@ function renderLanguageCandidate(
   renderLanguageCandidates(result);
 }
 
+function updateSemanticProbabilityTotal(): boolean {
+  const npInput = getElement<HTMLInputElement>("np-probability");
+  const vpInput = getElement<HTMLInputElement>("vp-probability");
+  const total = getElement<HTMLParagraphElement>("semantic-probability-total");
+  const saveButton = getElement<HTMLButtonElement>("save-semantic-feedback");
+  const values = [npInput.value, vpInput.value].map((value) =>
+    value.trim() === "" ? Number.NaN : Number(value)
+  );
+  const valid = values.every((value) =>
+    Number.isInteger(value) && value >= 0 && value <= 100
+  );
+  if (!valid) {
+    total.textContent = "Enter whole percentages from 0 to 100.";
+    total.classList.add("is-invalid");
+    saveButton.disabled = true;
+    return false;
+  }
+  const sum = values[0] + values[1];
+  total.textContent = sum === 100
+    ? "Total: 100%"
+    : `Total: ${sum}% — probabilities must sum to 100%.`;
+  total.classList.toggle("is-invalid", sum !== 100);
+  saveButton.disabled = sum !== 100 || semanticFeedbackLoadError !== null;
+  return sum === 100;
+}
+
+function renderSemanticFeedback(result: LanguageExperimentResult): void {
+  const panel = getElement<HTMLElement>("semantic-feedback-panel");
+  const attachments = new Set(
+    result.candidates.map((candidate) => candidate.attachment),
+  );
+  panel.hidden = !attachments.has("NP") || !attachments.has("VP");
+  if (panel.hidden) return;
+
+  getElement<HTMLParagraphElement>("semantic-feedback-count").textContent =
+    `${semanticFeedbackEntries.length} judgment${semanticFeedbackEntries.length === 1 ? "" : "s"} saved in this browser only. Export the archive to analyze it offline.`;
+  getElement<HTMLButtonElement>("export-semantic-feedback").disabled =
+    semanticFeedbackEntries.length === 0;
+  const status = getElement<HTMLParagraphElement>("semantic-feedback-status");
+  if (semanticFeedbackLoadError) {
+    status.textContent = semanticFeedbackLoadError;
+  }
+  updateSemanticProbabilityTotal();
+}
+
+function parseRuleIds(tree: ParseTree): string[] {
+  const result = [tree.ruleId];
+  for (const child of tree.children) {
+    if (isParseTreeChild(child)) result.push(...parseRuleIds(child));
+  }
+  return result;
+}
+
+function saveCurrentSemanticFeedback(): void {
+  const status = getElement<HTMLParagraphElement>("semantic-feedback-status");
+  if (semanticFeedbackLoadError) {
+    status.textContent = semanticFeedbackLoadError;
+    return;
+  }
+  if (!activeLanguageResult || !updateSemanticProbabilityTotal()) {
+    status.textContent = "Enter NP and VP probabilities that sum to 100% before saving.";
+    return;
+  }
+
+  const npCandidate = activeLanguageResult.candidates.find(
+    (candidate) => candidate.attachment === "NP",
+  );
+  const vpCandidate = activeLanguageResult.candidates.find(
+    (candidate) => candidate.attachment === "VP",
+  );
+  if (!npCandidate || !vpCandidate) {
+    status.textContent = "This result no longer has one NP and one VP reading to annotate.";
+    return;
+  }
+
+  const entry: SemanticFeedbackEntry = {
+    id: crypto.randomUUID(),
+    sentence: getElement<HTMLTextAreaElement>("statement").value.trim(),
+    context: getElement<HTMLTextAreaElement>("semantic-context").value.trim(),
+    recordedAt: new Date().toISOString(),
+    engine: currentLanguageEngine,
+    candidates: [
+      {
+        attachment: "NP",
+        reading: npCandidate.reading,
+        interpretation: npCandidate.interpretation,
+        engineScore: npCandidate.score,
+        parseRules: parseRuleIds(npCandidate.tree),
+      },
+      {
+        attachment: "VP",
+        reading: vpCandidate.reading,
+        interpretation: vpCandidate.interpretation,
+        engineScore: vpCandidate.score,
+        parseRules: parseRuleIds(vpCandidate.tree),
+      },
+    ],
+    posteriorProbabilities: {
+      NP: Number(getElement<HTMLInputElement>("np-probability").value),
+      VP: Number(getElement<HTMLInputElement>("vp-probability").value),
+    },
+  };
+  try {
+    semanticFeedbackEntries = saveSemanticFeedback(window.localStorage, entry);
+    getElement<HTMLParagraphElement>("semantic-feedback-count").textContent =
+      `${semanticFeedbackEntries.length} judgment${semanticFeedbackEntries.length === 1 ? "" : "s"} saved in this browser only. Export the archive to analyze it offline.`;
+    getElement<HTMLButtonElement>("export-semantic-feedback").disabled = false;
+    status.textContent = `Saved ${entry.posteriorProbabilities.NP}% NP / ${entry.posteriorProbabilities.VP}% VP as a local judgment.`;
+  } catch (error) {
+    status.textContent = `Could not save the local judgment: ${
+      error instanceof Error ? error.message : String(error)
+    }`;
+  }
+}
+
+function exportSemanticFeedback(): void {
+  const status = getElement<HTMLParagraphElement>("semantic-feedback-status");
+  if (semanticFeedbackEntries.length === 0) {
+    status.textContent = "There are no local judgments to export.";
+    return;
+  }
+  try {
+    const blob = new Blob(
+      [serializeSemanticFeedback(semanticFeedbackEntries)],
+      { type: "application/json" },
+    );
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "candiru-local-semantic-feedback.v1.json";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    status.textContent = `Exported ${semanticFeedbackEntries.length} local judgment${semanticFeedbackEntries.length === 1 ? "" : "s"}.`;
+  } catch (error) {
+    status.textContent = `Could not export the local archive: ${
+      error instanceof Error ? error.message : String(error)
+    }`;
+  }
+}
+
 function renderLanguageCandidates(result: LanguageExperimentResult): void {
   const explorer = getElement<HTMLElement>("language-explorer");
   explorer.hidden = false;
@@ -1038,6 +1187,7 @@ function renderLanguageCandidates(result: LanguageExperimentResult): void {
     card.append(choose, meaning, evidence);
     list.append(card);
   }
+  renderSemanticFeedback(result);
 }
 
 function renderLanguageInspector(result: LanguageExperimentResult): void {
@@ -1058,6 +1208,7 @@ function renderLanguageInspector(result: LanguageExperimentResult): void {
 
 function runLanguageDemo(statement: string): void {
   const result = parseNaturalLanguage(statement, currentLanguageEngine);
+  activeLanguageResult = result;
   const first = result.candidates[0];
   if (!first) {
     throw new Error("The sentence chart has no complete reading.");
@@ -1414,8 +1565,31 @@ function changeMode(mode: DemoMode): void {
 }
 
 export function startDemo(): void {
+  try {
+    semanticFeedbackEntries = loadSemanticFeedback(window.localStorage);
+  } catch (error) {
+    semanticFeedbackLoadError = `Could not read the local feedback archive: ${
+      error instanceof Error ? error.message : String(error)
+    }`;
+  }
   getElement<HTMLButtonElement>("run-button").addEventListener("click", evaluate);
   getElement<HTMLButtonElement>("undo-learning").addEventListener("click", undoLearning);
+  getElement<HTMLButtonElement>("save-semantic-feedback").addEventListener(
+    "click",
+    saveCurrentSemanticFeedback,
+  );
+  getElement<HTMLButtonElement>("export-semantic-feedback").addEventListener(
+    "click",
+    exportSemanticFeedback,
+  );
+  getElement<HTMLInputElement>("np-probability").addEventListener(
+    "input",
+    updateSemanticProbabilityTotal,
+  );
+  getElement<HTMLInputElement>("vp-probability").addEventListener(
+    "input",
+    updateSemanticProbabilityTotal,
+  );
   getElement<HTMLButtonElement>("show-more-parses").addEventListener("click", () => {
     if (!activeChartResult) return;
     showAllCandidates = !showAllCandidates;

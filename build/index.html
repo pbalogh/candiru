@@ -114,6 +114,26 @@
             <p id="language-engine-detail" class="language-engine-detail"></p>
             <p id="language-engine-caveat" class="language-engine-caveat"></p>
             <div id="language-candidates" class="language-candidates"></div>
+            <section id="semantic-feedback-panel" class="semantic-feedback" hidden aria-label="Record a human probability judgment">
+              <div class="semantic-feedback-heading">
+                <h4>Record your probability judgment</h4>
+                <span class="chart-badge">LOCAL ONLY</span>
+              </div>
+              <p>Estimate the reading probabilities given the context and your linguistic or world-knowledge priors. The engines do not use this context yet.</p>
+              <label for="semantic-context">Context or relevant prior knowledge</label>
+              <textarea id="semantic-context" rows="2" placeholder="Optional context that changes how likely each reading is"></textarea>
+              <div class="semantic-feedback-probabilities">
+                <label for="np-probability">NP attachment (%)<input id="np-probability" type="number" min="0" max="100" step="1" value="50"></label>
+                <label for="vp-probability">VP attachment (%)<input id="vp-probability" type="number" min="0" max="100" step="1" value="50"></label>
+              </div>
+              <p id="semantic-probability-total" class="semantic-probability-total" aria-live="polite">Total: 100%</p>
+              <div class="semantic-feedback-actions">
+                <button id="save-semantic-feedback" class="feedback-button" type="button">Save judgment</button>
+                <button id="export-semantic-feedback" class="feedback-button" type="button" disabled>Export local archive</button>
+              </div>
+              <p id="semantic-feedback-count" class="semantic-feedback-count"></p>
+              <p id="semantic-feedback-status" class="semantic-feedback-status" role="status" aria-live="polite"></p>
+            </section>
           </section>
           <section id="chart-inspector" class="chart-inspector" aria-label="Chart parser alternatives" hidden>
             <div class="chart-inspector-heading">

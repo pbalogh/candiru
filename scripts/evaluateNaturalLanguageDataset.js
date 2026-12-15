@@ -33,8 +33,8 @@ function validateDataset(dataset) {
       !idPattern.test(dataset.datasetId)) {
     errors.push("datasetId must be a lowercase hyphenated identifier");
   }
-  if (!["showcase", "benchmark"].includes(dataset.purpose)) {
-    errors.push("purpose must be showcase or benchmark");
+  if (!["showcase", "synthetic-development", "corpus-benchmark"].includes(dataset.purpose)) {
+    errors.push("purpose is not supported");
   }
   if (typeof dataset.license !== "string" || !dataset.license.trim()) {
     errors.push("license must be a non-empty string");
@@ -48,6 +48,7 @@ function validateDataset(dataset) {
   if (errors.length) throw new Error(`Invalid dataset: ${errors.join("; ")}`);
 
   const ids = new Set();
+  const groupSplits = new Map();
   for (const [index, example] of dataset.examples.entries()) {
     const prefix = `examples[${index}]`;
     if (!isObject(example)) {
@@ -71,21 +72,40 @@ function validateDataset(dataset) {
     ) {
       errors.push(`${prefix}.split must be showcase in a showcase dataset`);
     } else if (
-      dataset.purpose === "benchmark" && example.split === "showcase"
+      dataset.purpose !== "showcase" && example.split === "showcase"
     ) {
-      errors.push(`${prefix}.split cannot be showcase in a benchmark dataset`);
+      errors.push(`${prefix}.split cannot be showcase in a training dataset`);
+    }
+    if (example.groupId !== undefined &&
+        (typeof example.groupId !== "string" || !example.groupId.trim())) {
+      errors.push(`${prefix}.groupId must be a non-empty string`);
+    } else if (example.groupId !== undefined && splits.has(example.split)) {
+      const previousSplit = groupSplits.get(example.groupId);
+      if (previousSplit && previousSplit !== example.split) {
+        errors.push(`${prefix}.groupId "${example.groupId}" crosses dataset splits`);
+      } else {
+        groupSplits.set(example.groupId, example.split);
+      }
     }
     if (!isObject(example.source) ||
-        !["project-authored", "external"].includes(example.source.kind) ||
+        !["project-authored", "synthetic", "external"].includes(example.source.kind) ||
         typeof example.source.license !== "string" ||
         !example.source.license.trim()) {
       errors.push(`${prefix}.source must identify its kind and license`);
     } else if (
-      example.source.kind === "external" &&
+      ["external", "synthetic"].includes(example.source.kind) &&
       (typeof example.source.reference !== "string" ||
         !example.source.reference.trim())
     ) {
-      errors.push(`${prefix}.source.reference is required for external data`);
+      errors.push(`${prefix}.source.reference is required for synthetic or external data`);
+    }
+    if (![
+      "curated-acceptable-set",
+      "synthetic-scene",
+      "treebank-syntactic",
+      "human-semantic-judgment",
+    ].includes(example.annotationType)) {
+      errors.push(`${prefix}.annotationType is not supported`);
     }
     if (typeof example.rationale !== "string" || !example.rationale.trim()) {
       errors.push(`${prefix}.rationale must be a non-empty string`);
