@@ -65,6 +65,31 @@ describe("Chart parser experiment", () => {
     );
   });
 
+  it("bounds parse enumeration and reports omitted derivations", () => {
+    const forest = new ChartParser(arithmeticRules).parse(
+      arithmeticTokens,
+      "E"
+    );
+    const result = enumerateParses(forest.root, 1);
+
+    assert.strictEqual(result.parses.length, 1);
+    assert.strictEqual(result.truncated, true);
+  });
+
+  it("rejects empty productions and cyclic unit productions", () => {
+    assert.throws(
+      () => new ChartParser([{ id: "empty", lhs: "E", rhs: [] }]),
+      /Empty productions/
+    );
+    assert.throws(
+      () => new ChartParser([
+        { id: "a-to-b", lhs: "A", rhs: [nonterminal("B")] },
+        { id: "b-to-a", lhs: "B", rhs: [nonterminal("A")] },
+      ]),
+      /Cyclic unit productions/
+    );
+  });
+
   it("ranks a higher-precedence child above an inverted grouping", () => {
     const tokens = [
       { type: "NUMBER", text: "1", sourceStart: 0, sourceEnd: 1 },

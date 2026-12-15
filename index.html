@@ -25,7 +25,7 @@
       <section class="intro">
         <div class="eyebrow"><span class="eyebrow-line"></span> A tiny parser with a big picture</div>
         <h1>See how a sentence<br><span>becomes a syntax tree.</span></h1>
-        <p>Write a boolean expression, an arithmetic formula, or a little XML. Candiru parses it from the bottom up — then lets you explore every step.</p>
+        <p>Explore boolean and arithmetic expressions with an experimental span chart that keeps alternative parses visible. XML still uses Candiru's original parser.</p>
       </section>
 
       <nav class="mode-tabs" aria-label="Choose a parser">
@@ -35,7 +35,7 @@
         </button>
         <button class="mode-tab" data-mode="arithmetic" type="button" aria-pressed="false">
           <span class="mode-icon mode-icon-math" aria-hidden="true">∑</span>
-          <span><strong>Arithmetic</strong><small>Order of operations</small></span>
+          <span><strong>Arithmetic</strong><small>Competing parses</small></span>
         </button>
         <button class="mode-tab" data-mode="xml" type="button" aria-pressed="false">
           <span class="mode-icon mode-icon-xml" aria-hidden="true">&lt;/&gt;</span>
@@ -66,6 +66,7 @@
             <span>Try a sample</span>
             <button type="button" class="sample-button" data-sample="0">Nested logic</button>
             <button type="button" class="sample-button" data-sample="1">Short & simple</button>
+            <button type="button" class="sample-button" data-sample="2">More examples</button>
           </div>
         </div>
 
@@ -82,10 +83,42 @@
             <strong id="answer-value">—</strong>
             <span id="answer-detail">Run an expression to see its result.</span>
           </div>
+          <section id="chart-inspector" class="chart-inspector" aria-label="Chart parser alternatives" hidden>
+            <div class="chart-inspector-heading">
+              <div>
+                <h3>Possible readings</h3>
+                <p id="chart-summary" aria-live="polite"></p>
+              </div>
+              <span class="chart-badge">PACKED CHART</span>
+            </div>
+            <div id="parse-candidates" class="parse-candidates"></div>
+            <button id="show-more-parses" class="show-more-parses" type="button" hidden>Show more readings</button>
+            <div class="learning-row">
+              <div>
+                <strong>Learning from preference</strong>
+                <p id="learning-status" aria-live="polite">Choose a reading, then teach the scorer what you prefer.</p>
+              </div>
+              <button id="undo-learning" class="undo-learning" type="button" disabled>Undo last update</button>
+            </div>
+            <details class="scoring-details">
+              <summary>Inspect scoring evidence</summary>
+              <p>Features are counts from this parse; weights are applied linearly. Negative precedence and associativity inversion weights favor conventional groupings.</p>
+              <p>Preference updates stay in memory for this page session and are never sent to a server.</p>
+              <p id="score-evidence" class="score-evidence"></p>
+              <ul id="scorer-weights" class="scorer-weights"></ul>
+            </details>
+            <details class="scoring-details span-details">
+              <summary>Inspect non-empty spans</summary>
+              <p>Ranges are half-open token offsets [start, end). Each span groups the candidate types and packed derivations found there.</p>
+              <p id="chart-span-summary" class="chart-span-summary"></p>
+              <p id="chart-token-sequence" class="chart-token-sequence"></p>
+              <div id="chart-spans" class="chart-spans"></div>
+            </details>
+          </section>
           <div class="tree-heading">
             <div>
               <h3>Parse tree</h3>
-              <p>Each node is a reduction in the grammar.</p>
+              <p>The tree below shows the selected interpretation.</p>
             </div>
             <span class="tree-legend"><i></i> syntax node <i class="legend-leaf"></i> value</span>
           </div>
@@ -99,7 +132,7 @@
       </section>
 
       <footer class="page-footer">
-        <span><span class="footer-mark">c</span> Candiru is a deterministic, bottom-up parser with one-token lookahead.</span>
+        <span><span class="footer-mark">c</span> Boolean and arithmetic use a span chart; XML uses the original deterministic parser.</span>
         <span class="footer-right">Built to make parsing visible.</span>
       </footer>
     </main>

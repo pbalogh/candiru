@@ -1,17 +1,55 @@
 import Lexer from "./lexer";
 import Parser from "./parser";
-import BooleanJSONVisitor from "./visitors/booleanjsonvisitor";
-import MathJSONVisitor from "./visitors/mathjsonvisitor";
 import XMLJSONVisitor from "./visitors/xmljsonvisitor";
 import XMLParseTimeVisitor from "./visitors/xmlparsetimevisitor";
+import {
+  ChartParser,
+  LinearFeatureScorer,
+  enumerateParses,
+} from "./experimental/chart-parser";
+import type {
+  ChartToken,
+  GrammarSymbol,
+  PreferenceUpdate,
+  ParseForest,
+  ParseTree,
+  ParseTreeChild,
+  ProductionRule,
+} from "./experimental/chart-parser";
 
 type TokenDefinition = [RegExp, string, boolean?];
 type GrammarRule = [string[], string, string[]?];
+type ChartMode = "boolean" | "arithmetic";
 type ParseNode = {
   name: string;
   value?: unknown;
   children?: ParseNode[];
   attributes?: Record<string, string>;
+};
+type EvaluatedParse = {
+  node: ParseNode;
+  value: boolean | number;
+  text: string;
+};
+type RankedParse = {
+  key: string;
+  tree: ParseTree;
+  features: Record<string, number>;
+  score: number;
+  evaluated: EvaluatedParse;
+};
+type ActiveChartResult = {
+  mode: ChartMode;
+  forest: ParseForest;
+  candidates: RankedParse[];
+  selectedKey: string;
+  truncated: boolean;
+};
+type LegacyToken = {
+  type: string;
+  _stringIMatched: string;
+  start: number;
+  length: number;
 };
 type DemoMode = "boolean" | "arithmetic" | "xml";
 
@@ -32,17 +70,6 @@ const booleanTokens: TokenDefinition[] = [
   [/[a-zA-Z]+/, "IDENT"],
 ];
 
-const booleanGrammar: GrammarRule[] = [
-  [["TRUE"], "BOOLEAN"],
-  [["FALSE"], "BOOLEAN"],
-  [["IDENT"], "BOOLEAN"],
-  [["!", "BOOLEAN"], "BOOLEAN"],
-  [["BOOLEAN", "&", "BOOLEAN"], "BOOLEAN"],
-  [["BOOLEAN", "^", "BOOLEAN"], "BOOLEAN"],
-  [["BOOLEAN", "|", "BOOLEAN"], "BOOLEAN"],
-  [["(", "BOOLEAN", ")"], "BOOLEAN"],
-];
-
 const arithmeticTokens: TokenDefinition[] = [
   [/\s+/, "", true],
   [/\^/, "^"],
@@ -55,14 +82,93 @@ const arithmeticTokens: TokenDefinition[] = [
   [/(?:\d+\.?\d*|\.\d+)/, "NUM_LIT"],
 ];
 
-const arithmeticGrammar: GrammarRule[] = [
-  [["NUMERIC", "^", "NUMERIC"], "NUMERIC"],
-  [["NUMERIC", "*", "NUMERIC"], "NUMERIC", ["^"]],
-  [["NUMERIC", "/", "NUMERIC"], "NUMERIC", ["^"]],
-  [["NUMERIC", "+", "NUMERIC"], "NUMERIC", ["*", "/", "^"]],
-  [["NUMERIC", "-", "NUMERIC"], "NUMERIC", ["*", "/", "^"]],
-  [["NUM_LIT"], "NUMERIC"],
-  [["(", "NUMERIC", ")"], "NUMERIC"],
+const terminal = (type: string): GrammarSymbol => ({ kind: "terminal", type });
+const nonterminal = (type: string): GrammarSymbol => ({ kind: "nonterminal", type });
+
+const booleanChartRules: ProductionRule[] = [
+  { id: "true-literal", lhs: "BOOLEAN", rhs: [terminal("TRUE")] },
+  { id: "false-literal", lhs: "BOOLEAN", rhs: [terminal("FALSE")] },
+  { id: "variable", lhs: "BOOLEAN", rhs: [terminal("IDENT")] },
+  {
+    id: "not",
+    lhs: "BOOLEAN",
+    rhs: [terminal("!"), nonterminal("BOOLEAN")],
+    operator: { symbol: "NOT", precedence: 30, associativity: "right" },
+  },
+  {
+    id: "and",
+    lhs: "BOOLEAN",
+    rhs: [nonterminal("BOOLEAN"), terminal("&"), nonterminal("BOOLEAN")],
+    operator: { symbol: "AND", precedence: 20, associativity: "left" },
+  },
+  {
+    id: "xor",
+    lhs: "BOOLEAN",
+    rhs: [nonterminal("BOOLEAN"), terminal("^"), nonterminal("BOOLEAN")],
+    operator: { symbol: "XOR", precedence: 15, associativity: "left" },
+  },
+  {
+    id: "or",
+    lhs: "BOOLEAN",
+    rhs: [nonterminal("BOOLEAN"), terminal("|"), nonterminal("BOOLEAN")],
+    operator: { symbol: "OR", precedence: 10, associativity: "left" },
+  },
+  {
+    id: "group",
+    lhs: "BOOLEAN",
+    rhs: [terminal("("), nonterminal("BOOLEAN"), terminal(")")],
+  },
+];
+
+const arithmeticChartRules: ProductionRule[] = [
+  { id: "number", lhs: "NUMERIC", rhs: [terminal("NUM_LIT")] },
+  {
+    id: "group",
+    lhs: "NUMERIC",
+    rhs: [terminal("("), nonterminal("NUMERIC"), terminal(")")],
+  },
+  {
+    id: "unary-positive",
+    lhs: "NUMERIC",
+    rhs: [terminal("+"), nonterminal("NUMERIC")],
+    operator: { symbol: "+", precedence: 25, associativity: "right" },
+  },
+  {
+    id: "unary-negative",
+    lhs: "NUMERIC",
+    rhs: [terminal("-"), nonterminal("NUMERIC")],
+    operator: { symbol: "-", precedence: 25, associativity: "right" },
+  },
+  {
+    id: "power",
+    lhs: "NUMERIC",
+    rhs: [nonterminal("NUMERIC"), terminal("^"), nonterminal("NUMERIC")],
+    operator: { symbol: "^", precedence: 30, associativity: "right" },
+  },
+  {
+    id: "multiply",
+    lhs: "NUMERIC",
+    rhs: [nonterminal("NUMERIC"), terminal("*"), nonterminal("NUMERIC")],
+    operator: { symbol: "*", precedence: 20, associativity: "left" },
+  },
+  {
+    id: "divide",
+    lhs: "NUMERIC",
+    rhs: [nonterminal("NUMERIC"), terminal("/"), nonterminal("NUMERIC")],
+    operator: { symbol: "/", precedence: 20, associativity: "left" },
+  },
+  {
+    id: "add",
+    lhs: "NUMERIC",
+    rhs: [nonterminal("NUMERIC"), terminal("+"), nonterminal("NUMERIC")],
+    operator: { symbol: "+", precedence: 10, associativity: "left" },
+  },
+  {
+    id: "subtract",
+    lhs: "NUMERIC",
+    rhs: [nonterminal("NUMERIC"), terminal("-"), nonterminal("NUMERIC")],
+    operator: { symbol: "-", precedence: 10, associativity: "left" },
+  },
 ];
 
 const xmlTokens: TokenDefinition[] = [
@@ -113,24 +219,26 @@ const modeDetails: Record<DemoMode, {
 }> = {
   boolean: {
     title: "Boolean expression",
-    badge: "LOGIC",
-    hint: "Try AND, OR, NOT, XOR, parentheses, or true/false.",
+    badge: "SPAN CHART",
+    hint: "Choose a reading, then teach the scorer which one you prefer.",
     samples: [
+      "true OR false AND false",
+      "a AND b OR c",
       "((d AND c)) OR (NOT b AND a) AND (NOT d OR NOT a) AND (NOT c OR NOT b)",
-      "a AND NOT b",
     ],
-    sampleLabels: ["Nested logic", "Short & simple"],
+    sampleLabels: ["Precedence", "Ambiguous logic", "Nested logic"],
     answerLabel: "EXPRESSION VALUE",
   },
   arithmetic: {
     title: "Arithmetic expression",
-    badge: "MATH",
-    hint: "Use +, −, ×, ÷, exponentiation, and parentheses.",
+    badge: "SPAN CHART",
+    hint: "Explore competing parses; choose a reading to update the scorer.",
     samples: [
-      "1 + 2 ^ (5 - 2) * 3",
+      "1 + 2 * 3",
       "(8.5 + 3.5) / 4",
+      "8 - 3 - 1",
     ],
-    sampleLabels: ["PEMDAS", "Decimals"],
+    sampleLabels: ["Precedence", "Decimals", "Associativity"],
     answerLabel: "CALCULATED VALUE",
   },
   xml: {
@@ -160,7 +268,26 @@ const defaultBooleanState: Record<string, boolean> = {
 
 const booleanKeywords = new Set(["and", "or", "not", "xor", "true", "false"]);
 const state: Record<string, boolean> = { ...defaultBooleanState };
+const maxEnumeratedParses = 64;
+const chartScorers: Record<ChartMode, LinearFeatureScorer> = {
+  boolean: new LinearFeatureScorer({
+    "precedence-inversion": -4,
+    "associativity-inversion": -1,
+  }),
+  arithmetic: new LinearFeatureScorer({
+    "precedence-inversion": -4,
+    "associativity-inversion": -1,
+  }),
+};
+const chartUpdateCounts: Record<ChartMode, number> = {
+  boolean: 0,
+  arithmetic: 0,
+};
+const initialCandidateDisplayCount = 5;
+const maxDisplayedSpans = 80;
 let currentMode: DemoMode = "boolean";
+let activeChartResult: ActiveChartResult | null = null;
+let showAllCandidates = false;
 
 function getElement<T extends HTMLElement>(id: string): T {
   const element = document.getElementById(id);
@@ -170,27 +297,204 @@ function getElement<T extends HTMLElement>(id: string): T {
   return element as T;
 }
 
-function runBoolean(statement: string): ParseNode {
-  const lexer = new Lexer(booleanTokens);
-  const parser = new Parser(booleanGrammar);
-  parser.setState(state);
-  const tokens = lexer.tokenize(statement);
-  const parseTree = parser.parse(tokens);
-  if (parseTree.length === 0) {
-    throw new Error("This expression did not produce a parse tree.");
-  }
-  return parseTree[0].visit(new BooleanJSONVisitor(state)) as ParseNode;
+function toChartTokens(tokens: LegacyToken[]): ChartToken[] {
+  return tokens.map((token) => ({
+    type: token.type,
+    text: token._stringIMatched,
+    sourceStart: token.start,
+    sourceEnd: token.start + token.length,
+  }));
 }
 
-function runArithmetic(statement: string): ParseNode {
-  const lexer = new Lexer(arithmeticTokens);
-  const parser = new Parser(arithmeticGrammar);
-  const tokens = lexer.tokenize(statement);
-  const parseTree = parser.parse(tokens);
-  if (parseTree.length === 0) {
-    throw new Error("This expression did not produce a parse tree.");
+function isParseTreeChild(child: ParseTreeChild): child is ParseTree {
+  return "ruleId" in child;
+}
+
+function getToken(tree: ParseTree): ChartToken {
+  const token = tree.children.find((child) => !isParseTreeChild(child));
+  if (!token || isParseTreeChild(token)) {
+    throw new Error(`Missing token in ${tree.ruleId} parse.`);
   }
-  return parseTree[0].visit(new MathJSONVisitor({})) as ParseNode;
+  return token;
+}
+
+function getParseChildren(tree: ParseTree, mode: ChartMode): EvaluatedParse[] {
+  return tree.children
+    .filter(isParseTreeChild)
+    .map((child) => evaluateChartTree(child, mode));
+}
+
+function requireBoolean(value: boolean | number, ruleId: string): boolean {
+  if (typeof value !== "boolean") {
+    throw new Error(`Expected a boolean child in ${ruleId}.`);
+  }
+  return value;
+}
+
+function requireNumber(value: boolean | number, ruleId: string): number {
+  if (typeof value !== "number") {
+    throw new Error(`Expected a numeric child in ${ruleId}.`);
+  }
+  return value;
+}
+
+function evaluateChartTree(tree: ParseTree, mode: ChartMode): EvaluatedParse {
+  const children = getParseChildren(tree, mode);
+  if (mode === "boolean") {
+    switch (tree.ruleId) {
+      case "true-literal":
+        return { node: { name: "TRUE", value: true }, value: true, text: "TRUE" };
+      case "false-literal":
+        return { node: { name: "FALSE", value: false }, value: false, text: "FALSE" };
+      case "variable": {
+        const token = getToken(tree);
+        if (state[token.text] === undefined) {
+          state[token.text] = false;
+        }
+        const value = state[token.text];
+        return { node: { name: token.text, value }, value, text: token.text };
+      }
+      case "group": {
+        const child = children[0];
+        if (!child) throw new Error("Missing expression inside parentheses.");
+        return { ...child, text: `(${child.text})` };
+      }
+      case "not": {
+        const child = children[0];
+        if (!child) throw new Error("Missing expression after NOT.");
+        const value = !requireBoolean(child.value, tree.ruleId);
+        return {
+          node: { name: "NOT", value, children: [child.node] },
+          value,
+          text: `NOT ${child.text}`,
+        };
+      }
+      case "and":
+      case "xor":
+      case "or": {
+        const left = children[0];
+        const right = children[1];
+        if (!left || !right) throw new Error(`Missing operand in ${tree.ruleId}.`);
+        const leftValue = requireBoolean(left.value, tree.ruleId);
+        const rightValue = requireBoolean(right.value, tree.ruleId);
+        const operatorName = tree.ruleId.toUpperCase();
+        const value = tree.ruleId === "and"
+          ? leftValue && rightValue
+          : tree.ruleId === "xor"
+            ? leftValue !== rightValue
+            : leftValue || rightValue;
+        return {
+          node: { name: operatorName, value, children: [left.node, right.node] },
+          value,
+          text: `(${left.text} ${operatorName} ${right.text})`,
+        };
+      }
+      default:
+        throw new Error(`Unknown boolean production: ${tree.ruleId}.`);
+    }
+  }
+
+  switch (tree.ruleId) {
+    case "number": {
+      const token = getToken(tree);
+      const value = Number.parseFloat(token.text);
+      return { node: { name: token.text, value }, value, text: token.text };
+    }
+    case "group": {
+      const child = children[0];
+      if (!child) throw new Error("Missing expression inside parentheses.");
+      return { ...child, text: `(${child.text})` };
+    }
+    case "unary-positive":
+    case "unary-negative": {
+      const child = children[0];
+      if (!child) throw new Error(`Missing operand for ${tree.operator?.symbol}.`);
+      const operand = requireNumber(child.value, tree.ruleId);
+      const value = tree.ruleId === "unary-negative" ? -operand : operand;
+      const symbol = tree.operator?.symbol ?? "";
+      return {
+        node: { name: symbol, value, children: [child.node] },
+        value,
+        text: child.text.startsWith("(")
+          ? `${symbol}${child.text}`
+          : `(${symbol}${child.text})`,
+      };
+    }
+    case "power":
+    case "multiply":
+    case "divide":
+    case "add":
+    case "subtract": {
+      const left = children[0];
+      const right = children[1];
+      if (!left || !right) throw new Error(`Missing operand in ${tree.ruleId}.`);
+      const leftValue = requireNumber(left.value, tree.ruleId);
+      const rightValue = requireNumber(right.value, tree.ruleId);
+      const symbol = tree.operator?.symbol ?? "";
+      const value = tree.ruleId === "power"
+        ? Math.pow(leftValue, rightValue)
+        : tree.ruleId === "multiply"
+          ? leftValue * rightValue
+          : tree.ruleId === "divide"
+            ? leftValue / rightValue
+            : tree.ruleId === "add"
+              ? leftValue + rightValue
+              : leftValue - rightValue;
+      return {
+        node: { name: symbol, value, children: [left.node, right.node] },
+        value,
+        text: `(${left.text} ${symbol} ${right.text})`,
+      };
+    }
+    default:
+      throw new Error(`Unknown arithmetic production: ${tree.ruleId}.`);
+  }
+}
+
+function parseTreeKey(tree: ParseTree): string {
+  const children = tree.children.map((child) =>
+    isParseTreeChild(child)
+      ? parseTreeKey(child)
+      : `${child.type}@${child.sourceStart}:${child.sourceEnd}`
+  );
+  return `${tree.ruleId}@${tree.start}:${tree.end}[${children.join(",")}]`;
+}
+
+function runChart(mode: ChartMode, statement: string): ActiveChartResult {
+  if (mode === "boolean") {
+    collectVariables(statement);
+  }
+  const lexer = new Lexer(mode === "boolean" ? booleanTokens : arithmeticTokens);
+  const tokens = toChartTokens(lexer.tokenize(statement) as LegacyToken[]);
+  const isBoolean = mode === "boolean";
+  const forest = new ChartParser(
+    isBoolean ? booleanChartRules : arithmeticChartRules
+  ).parse(tokens, isBoolean ? "BOOLEAN" : "NUMERIC");
+  const enumeration = enumerateParses(forest.root, maxEnumeratedParses);
+  const scorer = chartScorers[mode];
+  const candidates = enumeration.parses
+    .map((tree): RankedParse => {
+      const features = scorer.features(tree);
+      return {
+        key: parseTreeKey(tree),
+        tree,
+        features,
+        score: scorer.score(features),
+        evaluated: evaluateChartTree(tree, mode),
+      };
+    })
+    .sort((left, right) => right.score - left.score || left.key.localeCompare(right.key));
+  const first = candidates[0];
+  if (!first) {
+    throw new Error("The chart parser found no complete interpretation.");
+  }
+  return {
+    mode,
+    forest,
+    candidates,
+    selectedKey: first.key,
+    truncated: enumeration.truncated,
+  };
 }
 
 function runXml(statement: string): ParseNode {
@@ -206,14 +510,245 @@ function runXml(statement: string): ParseNode {
 }
 
 function showError(message: string): void {
+  activeChartResult = null;
   const error = getElement<HTMLDivElement>("error-message");
   error.textContent = message;
   error.hidden = false;
+  getElement<HTMLDivElement>("chart-inspector").hidden = true;
   getElement<HTMLDivElement>("tree-container").replaceChildren();
   getElement<HTMLElement>("answer-value").textContent = "—";
   getElement<HTMLElement>("answer-detail").textContent = "Fix the expression and try again.";
   getElement<HTMLDivElement>("answer-card").classList.add("has-error");
   getElement<HTMLDivElement>("answer-card").classList.remove("is-true", "is-false");
+}
+
+function getSelectedCandidate(result: ActiveChartResult): RankedParse {
+  const selected = result.candidates.find(
+    (candidate) => candidate.key === result.selectedKey,
+  );
+  if (!selected) {
+    throw new Error("The selected parse is no longer available.");
+  }
+  return selected;
+}
+
+function renderSelectedCandidate(
+  result: ActiveChartResult,
+  candidate: RankedParse,
+): void {
+  renderEvaluation(candidate.evaluated.node, candidate.evaluated.value, result.mode);
+}
+
+function renderScoringDetails(
+  result: ActiveChartResult,
+  selected: RankedParse,
+): void {
+  const weights = chartScorers[result.mode].getWeights();
+  const weightList = getElement<HTMLUListElement>("scorer-weights");
+  weightList.replaceChildren();
+  const weightEntries = Object.entries(weights).sort(([left], [right]) =>
+    left.localeCompare(right),
+  );
+  for (const [feature, weight] of weightEntries) {
+    const item = document.createElement("li");
+    const name = document.createElement("code");
+    name.textContent = feature;
+    const value = document.createElement("span");
+    value.textContent = weight.toFixed(2);
+    item.append(name, value);
+    weightList.append(item);
+  }
+  if (weightEntries.length === 0) {
+    const item = document.createElement("li");
+    item.textContent = "No feature weights yet.";
+    weightList.append(item);
+  }
+
+  const evidence = Object.entries(selected.features)
+    .sort(([left], [right]) => left.localeCompare(right))
+    .map(([feature, value]) => `${feature}: ${value}`)
+    .join(" · ");
+  getElement<HTMLParagraphElement>("score-evidence").textContent =
+    evidence || "This parse has no active scoring features.";
+}
+
+function renderSpanChart(forest: ParseForest): void {
+  const spans = new Map<
+    string,
+    { start: number; end: number; types: Array<{ type: string; alternatives: number }> }
+  >();
+  for (const node of forest.nodes) {
+    const key = `${node.start}:${node.end}`;
+    const span = spans.get(key) ?? {
+      start: node.start,
+      end: node.end,
+      types: [],
+    };
+    span.types.push({ type: node.type, alternatives: node.alternatives.length });
+    spans.set(key, span);
+  }
+
+  const entries = Array.from(spans.values()).sort(
+    (left, right) => left.start - right.start || left.end - right.end,
+  );
+  const alternativeCount = forest.nodes.reduce(
+    (total, node) => total + node.alternatives.length,
+    0,
+  );
+  getElement<HTMLParagraphElement>("chart-span-summary").textContent =
+    `${forest.tokens.length} tokens · ${entries.length} populated spans · ${alternativeCount} packed alternatives${entries.length > maxDisplayedSpans ? `; showing ${maxDisplayedSpans}` : ""}.`;
+  getElement<HTMLParagraphElement>("chart-token-sequence").textContent =
+    forest.tokens.map((token, index) => `${index}: ${token.text}`).join("   ");
+
+  const container = getElement<HTMLDivElement>("chart-spans");
+  container.replaceChildren();
+  for (const span of entries.slice(0, maxDisplayedSpans)) {
+    const cell = document.createElement("div");
+    cell.className = "chart-span";
+    const range = document.createElement("code");
+    range.textContent = `[${span.start}, ${span.end})`;
+    const types = document.createElement("span");
+    types.textContent = span.types
+      .map(({ type, alternatives }) =>
+        `${type} · ${alternatives} ${alternatives === 1 ? "derivation" : "derivations"}`
+      )
+      .join("  |  ");
+    cell.append(range, types);
+    container.append(cell);
+  }
+}
+
+function renderChartInspector(result: ActiveChartResult): void {
+  const inspector = getElement<HTMLDivElement>("chart-inspector");
+  inspector.hidden = false;
+  const summary = getElement<HTMLParagraphElement>("chart-summary");
+  const visibleCandidates = showAllCandidates
+    ? result.candidates
+    : result.candidates.slice(0, initialCandidateDisplayCount);
+  const displaySummary = `Showing ${visibleCandidates.length} of ${result.candidates.length} ranked parse${result.candidates.length === 1 ? "" : "s"}.`;
+  summary.textContent = result.truncated
+    ? `${displaySummary} More derivations were omitted to keep the preview responsive.`
+    : displaySummary;
+
+  const list = getElement<HTMLDivElement>("parse-candidates");
+  list.replaceChildren();
+  for (const [index, candidate] of visibleCandidates.entries()) {
+    const card = document.createElement("article");
+    const selected = candidate.key === result.selectedKey;
+    card.className = `parse-candidate${selected ? " is-selected" : ""}`;
+
+    const choose = document.createElement("button");
+    choose.className = "parse-candidate-select";
+    choose.type = "button";
+    choose.setAttribute("aria-pressed", String(selected));
+    const label = document.createElement("span");
+    label.className = "parse-candidate-label";
+    label.textContent = `READING ${index + 1}`;
+    const expression = document.createElement("code");
+    expression.className = "parse-candidate-expression";
+    expression.textContent = candidate.evaluated.text;
+    const score = document.createElement("span");
+    score.className = "parse-candidate-score";
+    score.textContent = `score ${candidate.score.toFixed(2)}`;
+    choose.append(label, expression, score);
+    choose.addEventListener("click", () => {
+      result.selectedKey = candidate.key;
+      renderChartInspector(result);
+      renderSelectedCandidate(result, candidate);
+    });
+
+    const signals = document.createElement("p");
+    signals.className = "parse-candidate-signals";
+    signals.textContent = Object.entries(candidate.features)
+      .sort(([left], [right]) => left.localeCompare(right))
+      .map(([feature, value]) => `${feature} × ${value}`)
+      .join(" · ") || "No active features";
+
+    const teach = document.createElement("button");
+    teach.className = "parse-candidate-teach";
+    teach.type = "button";
+    teach.textContent = "Teach scorer this reading";
+    teach.disabled = result.candidates.length < 2;
+    teach.addEventListener("click", () => teachCandidate(result, candidate.key));
+
+    card.append(choose, signals, teach);
+    list.append(card);
+  }
+  const showMore = getElement<HTMLButtonElement>("show-more-parses");
+  showMore.hidden = result.candidates.length <= initialCandidateDisplayCount;
+  showMore.textContent = showAllCandidates
+    ? "Show fewer readings"
+    : `Show ${result.candidates.length - initialCandidateDisplayCount} more readings`;
+
+  const selected = getSelectedCandidate(result);
+  renderSpanChart(result.forest);
+  renderScoringDetails(result, selected);
+  getElement<HTMLButtonElement>("undo-learning").disabled =
+    chartUpdateCounts[result.mode] === 0;
+}
+
+function teachCandidate(result: ActiveChartResult, candidateKey: string): void {
+  const preferred = result.candidates.find((candidate) => candidate.key === candidateKey);
+  const rejected = result.candidates.find((candidate) => candidate.key !== candidateKey);
+  if (!preferred || !rejected) {
+    return;
+  }
+
+  const scorer = chartScorers[result.mode];
+  chartUpdateCounts[result.mode] += 1;
+  let update: PreferenceUpdate;
+  try {
+    update = scorer.learnPreference(preferred.features, rejected.features);
+  } catch (caught) {
+    chartUpdateCounts[result.mode] -= 1;
+    if (
+      caught instanceof Error &&
+      caught.message === "These parses have no distinguishing features to learn."
+    ) {
+      getElement<HTMLElement>("learning-status").textContent =
+        "These parses have identical features, so this scorer cannot learn the distinction yet.";
+      return;
+    }
+    throw caught;
+  }
+
+  for (const candidate of result.candidates) {
+    candidate.score = scorer.score(candidate.features);
+  }
+  result.candidates.sort(
+    (left, right) => right.score - left.score || left.key.localeCompare(right.key),
+  );
+  result.selectedKey = preferred.key;
+  const deltaSummary = Object.entries(update.weightDeltas)
+    .map(([feature, delta]) => `${feature} ${delta >= 0 ? "+" : ""}${delta.toFixed(2)}`)
+    .join(", ");
+  getElement<HTMLElement>("learning-status").textContent =
+    `Weight update: ${deltaSummary}. Preferred/rejected scores: ${update.preferredScoreAfter.toFixed(2)} / ${update.rejectedScoreAfter.toFixed(2)}.`;
+  renderChartInspector(result);
+  renderSelectedCandidate(result, preferred);
+}
+
+function undoLearning(): void {
+  if (!activeChartResult) {
+    return;
+  }
+  const scorer = chartScorers[activeChartResult.mode];
+  if (!scorer.undoLastUpdate()) {
+    getElement<HTMLElement>("learning-status").textContent =
+      "There are no preference updates to undo.";
+    return;
+  }
+  chartUpdateCounts[activeChartResult.mode] -= 1;
+  for (const candidate of activeChartResult.candidates) {
+    candidate.score = scorer.score(candidate.features);
+  }
+  activeChartResult.candidates.sort(
+    (left, right) => right.score - left.score || left.key.localeCompare(right.key),
+  );
+  getElement<HTMLElement>("learning-status").textContent =
+    "Undid the most recent preference update.";
+  renderChartInspector(activeChartResult);
+  renderSelectedCandidate(activeChartResult, getSelectedCandidate(activeChartResult));
 }
 
 function formatValue(value: unknown): string {
@@ -231,6 +766,33 @@ function formatValue(value: unknown): string {
   return typeof value === "object" ? JSON.stringify(value) : String(value);
 }
 
+function renderEvaluation(
+  tree: ParseNode,
+  value: unknown,
+  mode: DemoMode,
+): void {
+  getElement<HTMLElement>("answer-label").textContent = modeDetails[mode].answerLabel;
+  getElement<HTMLElement>("answer-value").textContent =
+    mode === "xml" ? "WELL-FORMED" : formatValue(value);
+  const variables = mode === "boolean"
+    ? collectVariables(getElement<HTMLTextAreaElement>("statement").value)
+    : {};
+  getElement<HTMLElement>("answer-detail").textContent = mode === "xml"
+    ? "The tags are balanced and the document is ready."
+    : mode === "boolean"
+      ? `Evaluated with ${Object.keys(variables).length} variable${Object.keys(variables).length === 1 ? "" : "s"}.`
+      : "Calculated from the selected parse tree.";
+  getElement<HTMLDivElement>("answer-card").classList.toggle(
+    "is-true",
+    value === true,
+  );
+  getElement<HTMLDivElement>("answer-card").classList.toggle(
+    "is-false",
+    value === false,
+  );
+  renderTree(tree);
+}
+
 function evaluate(): void {
   const statement = getElement<HTMLTextAreaElement>("statement").value.trim();
   if (!statement) {
@@ -243,33 +805,24 @@ function evaluate(): void {
   error.textContent = "";
   getElement<HTMLDivElement>("answer-card").classList.remove("has-error");
   getElement<HTMLElement>("answer-label").textContent = modeDetails[currentMode].answerLabel;
+  getElement<HTMLElement>("learning-status").textContent =
+    currentMode !== "xml" && chartUpdateCounts[currentMode] > 0
+      ? `${chartUpdateCounts[currentMode]} preference update${chartUpdateCounts[currentMode] === 1 ? "" : "s"} retained for this session.`
+      : "Choose a reading, then teach the scorer what you prefer.";
 
   try {
-    const tree = currentMode === "boolean"
-      ? runBoolean(statement)
-      : currentMode === "arithmetic"
-        ? runArithmetic(statement)
-        : runXml(statement);
-    const value = tree.value;
-    const answer = currentMode === "xml" ? "WELL-FORMED" : formatValue(value);
-
-    getElement<HTMLElement>("answer-label").textContent = modeDetails[currentMode].answerLabel;
-    getElement<HTMLElement>("answer-value").textContent = answer;
-    const variables = currentMode === "boolean" ? collectVariables(statement) : {};
-    getElement<HTMLElement>("answer-detail").textContent = currentMode === "xml"
-      ? "The tags are balanced and the document is ready."
-      : currentMode === "boolean"
-        ? `Evaluated with ${Object.keys(variables).length} variable${Object.keys(variables).length === 1 ? "" : "s"}.`
-        : "Calculated from the parse tree — decimals included.";
-    getElement<HTMLDivElement>("answer-card").classList.toggle(
-      "is-true",
-      value === true,
-    );
-    getElement<HTMLDivElement>("answer-card").classList.toggle(
-      "is-false",
-      value === false,
-    );
-    renderTree(tree);
+    if (currentMode === "xml") {
+      activeChartResult = null;
+      getElement<HTMLDivElement>("chart-inspector").hidden = true;
+      renderEvaluation(runXml(statement), undefined, "xml");
+    } else {
+      showAllCandidates = false;
+      const result = runChart(currentMode, statement);
+      activeChartResult = result;
+      const selected = getSelectedCandidate(result);
+      renderChartInspector(result);
+      renderSelectedCandidate(result, selected);
+    }
   } catch (caught) {
     showError(caught instanceof Error ? caught.message : String(caught));
   }
@@ -447,6 +1000,7 @@ function changeMode(mode: DemoMode): void {
   getElement<HTMLTextAreaElement>("statement").value = details.samples[0];
   document.querySelectorAll<HTMLButtonElement>(".sample-button").forEach((button, index) => {
     button.textContent = details.sampleLabels[index] ?? "Sample";
+    button.hidden = index >= details.samples.length;
   });
   document.querySelectorAll<HTMLButtonElement>(".mode-tab").forEach((button) => {
     const active = button.dataset.mode === mode;
@@ -459,6 +1013,12 @@ function changeMode(mode: DemoMode): void {
 
 export function startDemo(): void {
   getElement<HTMLButtonElement>("run-button").addEventListener("click", evaluate);
+  getElement<HTMLButtonElement>("undo-learning").addEventListener("click", undoLearning);
+  getElement<HTMLButtonElement>("show-more-parses").addEventListener("click", () => {
+    if (!activeChartResult) return;
+    showAllCandidates = !showAllCandidates;
+    renderChartInspector(activeChartResult);
+  });
   getElement<HTMLTextAreaElement>("statement").addEventListener("keydown", (event) => {
     if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
       evaluate();

@@ -21,6 +21,8 @@ Open the local address printed by `http-server` (usually `http://localhost:8080`
 
 The chart parser keeps multiple derivations in a packed forest rather than committing to one reduction order. A separate linear feature scorer exposes the rule, precedence, and associativity evidence used to rank parses, and supports traceable updates from explicit parse preferences. The prototype rejects empty productions and cyclic unit productions; bounded parse enumeration reports when it truncates results.
 
+Preference updates stay in memory for the current page session; they are not persisted or sent to a server.
+
 Syntax and tokenization errors are displayed in the editor. Use **Parse expression** or press `Ctrl+Enter` / `⌘+Enter` to evaluate.
 
 ## Project layout
