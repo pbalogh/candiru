@@ -1,6 +1,6 @@
-import Token from '../js/token';
-import TokenFactory from '../js/factories/tokenfactory';
-import Lexer from '../js/lexer';
+import Token from '../src/token';
+import TokenFactory from '../src/factories/tokenfactory';
+import Lexer from '../src/lexer';
 
 var assert = require('assert');
 var chai = require('chai');

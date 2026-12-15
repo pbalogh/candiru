@@ -1,75 +1,108 @@
-<html>
-<head>
-    <meta http-equiv="Content-Type" content="text/html;charset=utf-8">
-    <link href="css/bootstrap.min.css" rel="stylesheet">
-    <script src="js/d3.v3.min.js" charset="utf-8"></script>
-    <link type="text/css" rel="stylesheet" href="css/style.css">
-    <script type="text/javascript" src="js/d3.layout.js"></script>
-    <title>Candiru</title>
-</head>
-<!-- note that visualizer.js is the entrypoint to everything -->
-<!-- to deploy, git subtree push --prefix build origin gh-pages -->
-<!--
-TODO: create a playground that takes grammar json object, lexer json object, and makes simple tree
-TODO: in README.md, add description of how it works under playground
--->
-<script src="js/boolius.bundle.js"></script>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#10151c">
+    <meta name="description" content="Explore parsing, evaluation, and syntax trees in Candiru's interactive parser lab.">
+    <title>Candiru — Parser Lab</title>
+    <link rel="stylesheet" href="css/style.css">
+  </head>
+  <body>
+    <main class="app-shell">
+      <header class="topbar">
+        <a class="brand" href="./" aria-label="Candiru Parser Lab home">
+          <span class="brand-mark" aria-hidden="true">c</span>
+          <span>candiru<span class="brand-suffix"> / parser lab</span></span>
+        </a>
+        <a class="source-link" href="https://github.com/pbalogh/candiru" target="_blank" rel="noreferrer">
+          <span class="source-dot" aria-hidden="true"></span>
+          Open source
+          <span aria-hidden="true">↗</span>
+        </a>
+      </header>
 
-<body>
-    <div id="body">
+      <section class="intro">
+        <div class="eyebrow"><span class="eyebrow-line"></span> A tiny parser with a big picture</div>
+        <h1>See how a sentence<br><span>becomes a syntax tree.</span></h1>
+        <p>Write a boolean expression, an arithmetic formula, or a little XML. Candiru parses it from the bottom up — then lets you explore every step.</p>
+      </section>
 
-      <div id="header">
-        <div>Candiru: <span class="smaller">A Bottom-Up Visitor(-Based Parser)</span></div>
-        <div class="hintwrapper">
-	        <div class="hint">Click operators to expand or collapse. Click leaf nodes to toggle true/false.</div>
+      <nav class="mode-tabs" aria-label="Choose a parser">
+        <button class="mode-tab is-active" data-mode="boolean" type="button" aria-pressed="true">
+          <span class="mode-icon mode-icon-bool" aria-hidden="true">∧</span>
+          <span><strong>Boolean</strong><small>Logic & variables</small></span>
+        </button>
+        <button class="mode-tab" data-mode="arithmetic" type="button" aria-pressed="false">
+          <span class="mode-icon mode-icon-math" aria-hidden="true">∑</span>
+          <span><strong>Arithmetic</strong><small>Order of operations</small></span>
+        </button>
+        <button class="mode-tab" data-mode="xml" type="button" aria-pressed="false">
+          <span class="mode-icon mode-icon-xml" aria-hidden="true">&lt;/&gt;</span>
+          <span><strong>XML</strong><small>Tags & attributes</small></span>
+        </button>
+      </nav>
 
-            <div class="styled-select green semi-square">
-                <select id="modeSelect">
-                    <option>Evaluate Boolean Expressions</option>
-                    <option>Evaluate XML</option>
-                    <option>Arithmetic Operator Ordering (PEMDAS)</option>
-                </select>
+      <section class="workbench" aria-label="Interactive parser workspace">
+        <div class="editor-panel panel">
+          <div class="panel-heading">
+            <div>
+              <span class="section-kicker">01 / INPUT</span>
+              <h2 id="editor-title">Boolean expression</h2>
             </div>
+            <span class="language-pill" id="language-pill">LOGIC</span>
+          </div>
+          <label class="sr-only" for="statement">Expression to parse</label>
+          <textarea id="statement" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+          <div class="editor-footer">
+            <span id="editor-hint">Try AND, OR, NOT, XOR, parentheses, or true/false.</span>
+            <button id="run-button" class="run-button" type="button">
+              Parse expression <span aria-hidden="true">↗</span>
+            </button>
+          </div>
+          <div id="variables" class="variables" aria-label="Boolean variable values"></div>
+          <div id="error-message" class="error-message" role="alert" hidden></div>
+          <div class="sample-row">
+            <span>Try a sample</span>
+            <button type="button" class="sample-button" data-sample="0">Nested logic</button>
+            <button type="button" class="sample-button" data-sample="1">Short & simple</button>
+          </div>
         </div>
-        <div>
-            <input type="text" id="statement" value='((d && c)) || (!b && a) && (!d || !a) && (!c || !b)'></input>
-            <button id="testbutton">Test</button>
-        </div>
-      </div>
-	</div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.1.1/jquery.min.js"></script>
-<script src="js/bootstrap.min.js"></script>
-
-
-<!-- Modal -->
-<div class="modal fade" id="valueModal" tabindex="-1" role="dialog"
-     aria-labelledby="myModalLabel" aria-hidden="true">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <!-- Modal Header -->
-            <div class="modal-header">
-                <button type="button" class="close"
-                   data-dismiss="modal">
-                       <span aria-hidden="true">&times;</span>
-                       <span class="sr-only">Close</span>
-                </button>
-                <h4 class="modal-title" id="myModalLabel">
-                    Node Value
-                </h4>
+        <div class="result-panel panel">
+          <div class="panel-heading result-heading">
+            <div>
+              <span class="section-kicker">02 / RESULT</span>
+              <h2>Evaluation</h2>
             </div>
-
-            <!-- Modal Body -->
-            <div class="modal-body">
-                <div id="valueModalText">
-                </div>
-
-
+            <span class="live-indicator"><span></span> LIVE TREE</span>
+          </div>
+          <div class="answer-card" id="answer-card">
+            <span class="answer-label" id="answer-label">EXPRESSION VALUE</span>
+            <strong id="answer-value">—</strong>
+            <span id="answer-detail">Run an expression to see its result.</span>
+          </div>
+          <div class="tree-heading">
+            <div>
+              <h3>Parse tree</h3>
+              <p>Each node is a reduction in the grammar.</p>
             </div>
-
+            <span class="tree-legend"><i></i> syntax node <i class="legend-leaf"></i> value</span>
+          </div>
+          <div id="tree-container" class="tree-container">
+            <div class="empty-state">
+              <span class="empty-glyph" aria-hidden="true">⌁</span>
+              <span>Your syntax tree will appear here.</span>
+            </div>
+          </div>
         </div>
-    </div>
-</div>
+      </section>
 
-</body>
+      <footer class="page-footer">
+        <span><span class="footer-mark">c</span> Candiru is a deterministic, bottom-up parser with one-token lookahead.</span>
+        <span class="footer-right">Built to make parsing visible.</span>
+      </footer>
+    </main>
+    <script src="js/candiru.bundle.js"></script>
+  </body>
 </html>

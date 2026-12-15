@@ -2,7 +2,6 @@ import Nonterminal from '../src/nonterminal';
 import Parser from '../src/parser';
 import Token from '../src/token';
 import Lexer from '../src/lexer';
-import Nonterminal from "../nonterminal";
 import NonterminalFactory from '../src/factories/nonterminalfactory';
 import EvaluationVisitor from '../src/visitors/evaluationvisitor';
 import XMLParseTimeVisitor from '../src/visitors/xmlparsetimevisitor';
@@ -344,6 +343,15 @@ describe('Parser', () => {
       let visitor = new EvaluationVisitor();
       let result = parseTree[0].visit( visitor );
       assert( result == 3, "The evaluation of that tree should be 3 but is " + result);
+    });
+
+  it('should preserve fractional numeric literals during evaluation', () => {
+      let sentenceOfTokens = lexer.tokenize( "1.25 + 0.5" );
+      parser.setState( state );
+      let parseTree = parser.parse( sentenceOfTokens );
+      let visitor = new EvaluationVisitor();
+      let result = parseTree[0].visit( visitor );
+      assert.equal( result, 1.75 );
     });
 
   it('new parser should evaluate numeric statements with appropriate operator precedence', () => {

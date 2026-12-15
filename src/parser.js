@@ -3,6 +3,10 @@ import Nonterminal from "./nonterminal";
 import Token from "./token";
 import NonterminalFactory from "./factories/nonterminalfactory";
 
+/**
+ * @typedef {{ execute: (symbol: import("./nonterminal").default) => boolean }} ParseTimeVisitor
+ */
+
 export default class Parser {
   constructor(grammarObject) {
     let nonterminalFactory = new NonterminalFactory(grammarObject);
@@ -52,6 +56,11 @@ export default class Parser {
     return traceString;
   }
 
+  /**
+   * @param {Array<import("./symbol").default>} sentenceOfSymbols
+   * @param {ParseTimeVisitor | null} [parseTimeVisitor]
+   * @returns {Array<import("./token").default | import("./nonterminal").default>}
+   */
   parse(sentenceOfSymbols, parseTimeVisitor = null) {
     sentenceOfSymbols = this.resolveIdentifiersToTypes(sentenceOfSymbols);
     let arrayOfSymbolsMatchedBeforeMe = [];

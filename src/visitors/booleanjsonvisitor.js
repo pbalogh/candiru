@@ -72,6 +72,11 @@ export default class BooleanJSONVisitor {
             this.getBoolean(symbolsMatched[0]) ||
             this.getBoolean(symbolsMatched[2])
           );
+        } else if (symbolsMatched[1].type == "^") {
+          return (
+            this.getBoolean(symbolsMatched[0]) !==
+            this.getBoolean(symbolsMatched[2])
+          );
         } else if (symbolsMatched[1].type == "&") {
           return (
             this.getBoolean(symbolsMatched[0]) &&
