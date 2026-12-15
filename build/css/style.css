@@ -365,6 +365,24 @@ button { color: inherit; }
 .language-candidate-score { grid-column: 2; grid-row: 1; color: var(--mint); font-family: var(--mono); font-size: 8px; white-space: nowrap; }
 .language-candidate-meaning { margin: 7px 0 0; color: #c6c0dc; font-family: var(--mono); font-size: 8px; line-height: 1.55; overflow-wrap: anywhere; }
 .language-candidate-evidence { display: grid; gap: 4px; margin: 7px 0 0; padding-left: 16px; color: #8794a3; font-size: 8px; line-height: 1.5; }
+.semantic-feedback { margin-top: 12px; padding: 11px; border: 1px solid rgba(134, 232, 192, 0.18); border-radius: 7px; background: rgba(23, 45, 40, 0.32); }
+.semantic-feedback[hidden] { display: none; }
+.semantic-feedback-heading, .semantic-feedback-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.semantic-feedback-heading h4 { margin: 0; color: #dce8e2; font-family: Manrope, sans-serif; font-size: 10px; font-weight: 600; }
+.semantic-feedback > p { margin: 7px 0; color: #9eaea8; font-size: 8px; line-height: 1.5; }
+.semantic-feedback > label { display: block; margin: 9px 0 4px; color: #a9b5c3; font-size: 8px; }
+#semantic-context { width: 100%; min-height: 48px; resize: vertical; padding: 7px; border: 1px solid rgba(186, 211, 199, 0.17); border-radius: 5px; background: #111820; color: #e1e6ed; font: 9px/1.5 var(--mono); }
+.semantic-feedback-probabilities { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
+.semantic-feedback-probabilities label { display: grid; gap: 4px; color: #a9b5c3; font-size: 8px; }
+.semantic-feedback-probabilities input { width: 100%; padding: 6px; border: 1px solid rgba(186, 211, 199, 0.17); border-radius: 5px; background: #111820; color: #e1e6ed; font: 10px var(--mono); }
+.semantic-probability-total { color: var(--mint) !important; font-family: var(--mono); }
+.semantic-probability-total.is-invalid { color: #ffa7a7 !important; }
+.semantic-feedback-actions { justify-content: flex-start; flex-wrap: wrap; }
+.feedback-button { padding: 6px 8px; border: 1px solid rgba(134, 232, 192, 0.22); border-radius: 5px; background: rgba(134, 232, 192, 0.07); color: #c6e8d8; font-size: 8px; cursor: pointer; }
+.feedback-button:hover:not(:disabled) { border-color: rgba(134, 232, 192, 0.42); background: rgba(134, 232, 192, 0.12); }
+.feedback-button:disabled { opacity: 0.42; cursor: not-allowed; }
+.semantic-feedback-count { color: #c3d8cd !important; }
+.semantic-feedback-status { min-height: 1em; }
 
 .chart-inspector {
   margin-top: 13px;
