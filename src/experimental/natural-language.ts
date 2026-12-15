@@ -1,3 +1,9 @@
+/**
+ * Controlled-English parsing experiment. Syntax is produced once by the
+ * shared chart parser; the three small semantic scorers then rank the same
+ * candidate trees. Their scores are demonstrations, not trained probabilities.
+ */
+
 import {
   ChartParser,
   enumerateParses,
@@ -42,6 +48,8 @@ const nonterminal = (type: string): GrammarSymbol => ({
   type,
 });
 
+// This grammar deliberately leaves one PP structurally ambiguous: the PP can
+// extend the object NP or the VP. Semantic scoring happens after both survive.
 export const naturalLanguageRules: ProductionRule[] = [
   { id: "sentence", lhs: "S", rhs: [nonterminal("NP"), nonterminal("VP")] },
   { id: "proper-name", lhs: "NP", rhs: [terminal("PROPER")] },
@@ -72,6 +80,8 @@ export const naturalLanguageRules: ProductionRule[] = [
   },
 ];
 
+// The lexicon is intentionally tiny and hand-typed. Semantic classes are
+// evidence for the prototypes, not a general ontology of English words.
 const words: Record<string, { type: string; semanticClass?: SemanticClass }> = {
   a: { type: "DET" },
   an: { type: "DET" },
@@ -165,6 +175,8 @@ function tokenize(source: string): ChartToken[] {
     const text = match[0];
     if (/^\s+$/.test(text)) continue;
     if (/^[.?!,]$/.test(text)) {
+      // The demo accepts only one optional final period; punctuation is not
+      // part of the grammar and therefore does not become a chart token.
       if (text !== "." || ended || source.slice(cursor).trim() !== "") {
         throw new SyntaxError("Use words and at most one final period.");
       }
@@ -230,6 +242,8 @@ function asWord(token: ChartToken): ScannedWord {
 }
 
 function getSemanticReading(tree: ParseTree): SemanticReading {
+  // The grammar can compose more phrases than this semantic adapter handles.
+  // Reject unsupported structures instead of silently assigning them roles.
   const countPrepositionalPhrases = (node: ParseTree): number =>
     (node.ruleId === "prepositional-phrase" ? 1 : 0) +
     node.children.reduce(
@@ -331,6 +345,7 @@ function baseInterpretation(reading: SemanticReading): string {
 }
 
 function lukasiewiczImplication(antecedent: number, consequent: number): number {
+  // Łukasiewicz implication: values in [0, 1], with 1 meaning fully satisfied.
   return Math.min(1, 1 - antecedent + consequent);
 }
 
@@ -356,6 +371,8 @@ function scoreWithSLTN(reading: SemanticReading): {
   const possessorCanOwn = reading.object.definition.semanticClass === "person"
     ? 0.9
     : 0.1;
+  // Multiplication is the product t-norm for the rule antecedent. The
+  // resulting mean is a hand-set rule-satisfaction score, not a probability.
   const instrumentConstraint = lukasiewiczImplication(
     vpAttachment * ppIsInstrument,
     verbSupportsInstrument,
@@ -391,6 +408,8 @@ function scoreWithBoostedTrees(reading: SemanticReading): {
   const seesVerb = ["saw", "see", "observed"].includes(
     reading.verb.text.toLowerCase(),
   );
+  // Each fixed leaf mimics a tiny tree's contribution. No trees are trained
+  // here; the real XGBoost baseline lives in the separate local training path.
   const leaves = [
     isInstrument ? 0.25 : 0,
     seesVerb ? (isVerbAttachment ? 0.4 : -0.1) : 0,
@@ -413,6 +432,8 @@ const roleIndices: Record<string, number> = {
   associated: 4,
 };
 
+// FGA assigns a basis vector to each semantic role and entity. Keeping these
+// small maps explicit makes each role/filler binding inspectable in the demo.
 const entityIndices: Record<string, number> = {
   john: 5,
   maya: 6,
@@ -437,6 +458,8 @@ interface BladeTerm {
 
 function wedgeBasis(left: number, right: number): BladeTerm | undefined {
   if (left === right) return undefined;
+  // The wedge product is antisymmetric: swapping basis-vector order flips sign.
+  // The bit mask records which two basis vectors participate in the blade.
   return {
     mask: (1 << left) | (1 << right),
     coefficient: left < right ? 1 : -1,
@@ -454,6 +477,8 @@ function encodeFgaBindings(reading: SemanticReading): {
   if (reading.pp?.attachment === "VP") {
     bindings.push({ role: "instrument", filler: reading.pp.noun.text });
   } else if (reading.pp?.attachment === "NP") {
+    // This prototype interprets an NP-attached PP as an association with the
+    // object, represented by separate possessor and associated-noun bindings.
     bindings.push(
       { role: "possessor", filler: reading.object.text },
       { role: "associated", filler: reading.pp.noun.text },
@@ -521,6 +546,8 @@ export function parseNaturalLanguage(
 ): LanguageExperimentResult {
   const tokens = tokenize(source);
   const forest = new ChartParser(naturalLanguageRules).parse(tokens, "S");
+  // Enumerate only a bounded number of trees; the packed forest itself keeps
+  // the chart compact even when a grammar yields many derivations.
   const enumeration = enumerateParses(forest.root, 64);
   const candidates = enumeration.parses.map((tree): LanguageCandidate => {
     const semanticReading = getSemanticReading(tree);
@@ -542,6 +569,8 @@ export function parseNaturalLanguage(
     right.score - left.score || left.key.localeCompare(right.key)
   );
 
+  // Every engine sees the same candidate set. Sorting affects presentation,
+  // not which structures the chart parser considered.
   return {
     forest,
     candidates,

@@ -1,3 +1,9 @@
+/**
+ * Versioned local archive for human judgments on ambiguous NP/VP readings.
+ * The archive is browser storage/export data only: it is not sent to a server
+ * and its probabilities are annotation targets, not model predictions.
+ */
+
 export type Attachment = "NP" | "VP";
 export type LanguageEngine = "sLTN" | "XGBoost" | "FGA";
 
@@ -25,6 +31,7 @@ export interface SemanticFeedbackDataset {
   entries: SemanticFeedbackEntry[];
 }
 
+/** Minimal storage contract keeps validation and persistence testable offline. */
 export interface FeedbackStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -54,6 +61,8 @@ function validateEntry(value: unknown, index: number): SemanticFeedbackEntry {
     throw new Error(`Feedback entry ${index + 1} must be an object.`);
   }
   const probabilities = value.posteriorProbabilities;
+  // Probabilities are elicited as integer percentages to make accidental
+  // unnormalized or incomplete judgments impossible to save.
   if (
     !isRecord(probabilities) ||
     !isPercentage(probabilities.NP) ||
@@ -104,6 +113,9 @@ function validateEntry(value: unknown, index: number): SemanticFeedbackEntry {
       parseRules,
     };
   });
+  // This archive is specifically for the controlled PP-attachment experiment.
+  // Requiring exactly one parse of each type prevents ambiguous records from
+  // being silently interpreted as a different task.
   if (
     candidates.length !== 2 ||
     new Set(candidates.map(({ attachment }) => attachment)).size !== 2
@@ -142,6 +154,7 @@ export function parseSemanticFeedback(raw: string): SemanticFeedbackDataset {
     value.datasetId !== "candiru-local-semantic-feedback-v1" ||
     !Array.isArray(value.entries)
   ) {
+    // Fail closed on unknown versions instead of dropping fields or labels.
     throw new Error("The saved feedback cache has an unsupported dataset format.");
   }
   return {
@@ -156,6 +169,7 @@ export function loadSemanticFeedback(storage: FeedbackStorage): SemanticFeedback
   return raw === null ? [] : parseSemanticFeedback(raw).entries;
 }
 
+/** Append one validated judgment without overwriting an unreadable cache. */
 export function saveSemanticFeedback(
   storage: FeedbackStorage,
   entry: SemanticFeedbackEntry,
@@ -175,6 +189,7 @@ export function saveSemanticFeedback(
 export function serializeSemanticFeedback(
   entries: SemanticFeedbackEntry[],
 ): string {
+  // Export the same validated, versioned shape used in localStorage.
   const validated = entries.map(validateEntry);
   const dataset: SemanticFeedbackDataset = {
     schemaVersion: 1,
