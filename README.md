@@ -29,6 +29,95 @@ The **Inspect grammar & semantic checks** disclosure shows each mode's productio
 
 Syntax and tokenization errors are displayed in the editor. Use the mode's run button or press `Ctrl+Enter` / `⌘+Enter` to parse or evaluate.
 
+## Use the TypeScript parser
+
+The snippets below use repository-relative imports and can be placed in a TypeScript file at the repository root. The experimental modules are not currently exported from the package entry point or published as an npm library.
+
+### Parse an ambiguous expression
+
+Provide tokens with their types, text, and half-open source offsets, then describe the grammar with terminal and nonterminal symbols. This small grammar has two readings for `1 + 2 + 3`:
+
+```ts
+import { ChartParser, enumerateParses } from "./src/experimental/chart-parser";
+import type {
+  ChartToken,
+  GrammarSymbol,
+  ProductionRule,
+} from "./src/experimental/chart-parser";
+
+const terminal = (type: string): GrammarSymbol => ({ kind: "terminal", type });
+const nonterminal = (type: string): GrammarSymbol => ({
+  kind: "nonterminal",
+  type,
+});
+
+const rules: ProductionRule[] = [
+  { id: "number", lhs: "E", rhs: [terminal("NUMBER")] },
+  {
+    id: "add",
+    lhs: "E",
+    rhs: [nonterminal("E"), terminal("+"), nonterminal("E")],
+    operator: { symbol: "+", precedence: 10, associativity: "left" },
+  },
+];
+
+const tokens: ChartToken[] = [
+  { type: "NUMBER", text: "1", sourceStart: 0, sourceEnd: 1 },
+  { type: "+", text: "+", sourceStart: 2, sourceEnd: 3 },
+  { type: "NUMBER", text: "2", sourceStart: 4, sourceEnd: 5 },
+  { type: "+", text: "+", sourceStart: 6, sourceEnd: 7 },
+  { type: "NUMBER", text: "3", sourceStart: 8, sourceEnd: 9 },
+];
+
+const forest = new ChartParser(rules).parse(tokens, "E");
+const { parses, truncated } = enumerateParses(forest.root, 16);
+console.log(parses.length, truncated); // 2, false
+```
+
+`parse` returns a packed forest that shares common spans; `enumerateParses` expands it into concrete trees up to the requested limit and reports if more were omitted.
+
+### Score trees and learn a preference
+
+Continue from the previous example. Feature weights can rank trees, and an explicit preference update returns the score changes so the learning step is inspectable:
+
+```ts
+import { LinearFeatureScorer } from "./src/experimental/chart-parser";
+
+const scorer = new LinearFeatureScorer({
+  "precedence-inversion": -4,
+  "associativity-inversion": -1,
+});
+
+// In an application, choose these trees from the user's actual preference.
+const preferredFeatures = scorer.features(parses[0]);
+const rejectedFeatures = scorer.features(parses[1]);
+const update = scorer.learnPreference(preferredFeatures, rejectedFeatures);
+
+console.log(update.preferredScoreAfter, update.rejectedScoreAfter);
+scorer.undoLastUpdate();
+```
+
+### Use the XML and controlled-English helpers
+
+Higher-level experiments build on the same chart parser. XML syntax is followed by checks for matching tag names and duplicate attributes; the language scorer is a small, hand-authored prototype rather than a trained English model.
+
+```ts
+import { parseXmlDocument } from "./src/experimental/xml-parser";
+import { parseNaturalLanguage } from "./src/experimental/natural-language";
+
+const xml = parseXmlDocument('<note mood="curious">Hello!</note>');
+console.log(xml.tree.name, xml.tree.attributes); // note, { mood: "curious" }
+
+const language = parseNaturalLanguage(
+  "John saw the man with the telescope.",
+  "FGA",
+);
+console.log(language.candidates.map(({ attachment, interpretation }) => ({
+  attachment,
+  interpretation,
+})));
+```
+
 ## Project layout
 
 - `src/experimental/chart-parser.ts` contains the span chart, packed forest, bounded derivation enumeration, and feature scorer.
