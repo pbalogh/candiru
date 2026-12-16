@@ -15,6 +15,9 @@ import {
   saveSemanticFeedback,
   serializeSemanticFeedback,
 } from "./experimental/semantic-feedback";
+import { scanNaturalLanguageTokens } from "./experimental/natural-language";
+import { scanXmlTokens } from "./experimental/xml-parser";
+import { openInteractiveTreeWindow } from "./interactive-tree-window";
 import type {
   ChartToken,
   GrammarSymbol,
@@ -30,15 +33,11 @@ import type {
   LanguageExperimentResult,
 } from "./experimental/natural-language";
 import type { SemanticFeedbackEntry } from "./experimental/semantic-feedback";
+import type { TreeViewNode } from "./interactive-tree-window";
 
 type TokenDefinition = [RegExp, string, boolean?];
 type ChartMode = "boolean" | "arithmetic" | "program";
-type ParseNode = {
-  name: string;
-  value?: unknown;
-  children?: ParseNode[];
-  attributes?: Record<string, string>;
-};
+type ParseNode = TreeViewNode;
 type EvaluatedParse = {
   node: ParseNode;
   value: unknown;
@@ -371,11 +370,13 @@ const chartUpdateCounts: Record<ChartMode, number> = {
 };
 const initialCandidateDisplayCount = 5;
 const maxDisplayedSpans = 80;
+const maxDisplayedTokens = 300;
 let currentMode: DemoMode = "language";
 let activeChartResult: ActiveChartResult | null = null;
 let activeLanguageResult: LanguageExperimentResult | null = null;
 let currentLanguageEngine: LanguageEngine = "sLTN";
 let selectedLanguageKey: string | null = null;
+let renderedTree: ParseNode | null = null;
 let showAllCandidates = false;
 let semanticFeedbackEntries: SemanticFeedbackEntry[] = [];
 let semanticFeedbackLoadError: string | null = null;
@@ -435,6 +436,115 @@ function renderGrammarDetails(mode: DemoMode): void {
     item.textContent = note;
     checks.append(item);
   }
+}
+
+function chartTokenDefinitions(mode: ChartMode): TokenDefinition[] {
+  return mode === "boolean"
+    ? booleanTokens
+    : mode === "arithmetic"
+      ? arithmeticTokens
+      : programTokens;
+}
+
+function scanModeTokens(mode: DemoMode, source: string): ChartToken[] {
+  if (mode === "xml") return scanXmlTokens(source);
+  if (mode === "language") return scanNaturalLanguageTokens(source);
+  const lexer = new Lexer(chartTokenDefinitions(mode));
+  return toChartTokens(lexer.tokenize(source) as LegacyToken[]);
+}
+
+function tokenizationNote(mode: DemoMode): string {
+  if (mode === "xml") {
+    return "XML tag, attribute, comment, and text tokens. Whitespace outside the root element is ignored; whitespace inside text is preserved.";
+  }
+  if (mode === "language") {
+    return "Words are classified by the controlled-English lexicon. Whitespace and one optional final period are validated but omitted from grammar tokens.";
+  }
+  if (mode === "boolean") {
+    return "Whitespace is skipped. Word and symbolic operators share token types (for example, AND and && both become &).";
+  }
+  if (mode === "program") {
+    return "Whitespace is skipped; keywords, identifiers, numeric literals, and punctuation become parser tokens.";
+  }
+  return "Whitespace is skipped; numeric literals and operators become parser tokens.";
+}
+
+function renderTokenization(): void {
+  const mode = currentMode;
+  const source = getElement<HTMLTextAreaElement>("statement").value;
+  const output = getElement<HTMLDivElement>("tokenization-output");
+  output.replaceChildren();
+  getElement<HTMLParagraphElement>("tokenization-intro").textContent =
+    tokenizationNote(mode);
+
+  if (!source.length) {
+    const empty = document.createElement("p");
+    empty.className = "tokenization-empty";
+    empty.textContent = "Enter input to inspect its token stream.";
+    output.append(empty);
+    return;
+  }
+
+  let tokens: ChartToken[];
+  try {
+    tokens = scanModeTokens(mode, source);
+  } catch (caught) {
+    const error = document.createElement("p");
+    error.className = "tokenization-error";
+    error.textContent = `Tokenization stops: ${
+      caught instanceof Error ? caught.message : String(caught)
+    }`;
+    output.append(error);
+    return;
+  }
+
+  const count = document.createElement("p");
+  count.className = "tokenization-count";
+  count.textContent = tokens.length > maxDisplayedTokens
+    ? `${tokens.length} parser tokens · showing the first ${maxDisplayedTokens} · JavaScript input offsets`
+    : `${tokens.length} parser token${tokens.length === 1 ? "" : "s"} · JavaScript input offsets`;
+  output.append(count);
+  if (tokens.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "tokenization-empty";
+    empty.textContent = "No parser tokens were produced.";
+    output.append(empty);
+    return;
+  }
+
+  const table = document.createElement("table");
+  table.className = "tokenization-table";
+  const header = document.createElement("thead");
+  const headerRow = document.createElement("tr");
+  for (const label of ["Type", "Text", "Input range"]) {
+    const cell = document.createElement("th");
+    cell.scope = "col";
+    cell.textContent = label;
+    headerRow.append(cell);
+  }
+  header.append(headerRow);
+  const body = document.createElement("tbody");
+  for (const token of tokens.slice(0, maxDisplayedTokens)) {
+    const row = document.createElement("tr");
+    const type = document.createElement("th");
+    type.scope = "row";
+    const typeCode = document.createElement("code");
+    typeCode.textContent = token.type;
+    type.append(typeCode);
+    const text = document.createElement("td");
+    const textCode = document.createElement("code");
+    textCode.className = "tokenization-lexeme";
+    textCode.textContent = token.text;
+    text.append(textCode);
+    const range = document.createElement("td");
+    const rangeCode = document.createElement("code");
+    rangeCode.textContent = `[${token.sourceStart}, ${token.sourceEnd})`;
+    range.append(rangeCode);
+    row.append(type, text, range);
+    body.append(row);
+  }
+  table.append(header, body);
+  output.append(table);
 }
 
 function toChartTokens(tokens: LegacyToken[]): ChartToken[] {
@@ -714,11 +824,6 @@ export function runChart(mode: ChartMode, statement: string): ActiveChartResult 
   if (mode === "boolean") {
     collectVariables(statement);
   }
-  const tokenDefinitions = mode === "boolean"
-    ? booleanTokens
-    : mode === "arithmetic"
-      ? arithmeticTokens
-      : programTokens;
   const rules = mode === "boolean"
     ? booleanChartRules
     : mode === "arithmetic"
@@ -729,8 +834,7 @@ export function runChart(mode: ChartMode, statement: string): ActiveChartResult 
     : mode === "arithmetic"
       ? "NUMERIC"
       : "PROGRAM";
-  const lexer = new Lexer(tokenDefinitions);
-  const tokens = toChartTokens(lexer.tokenize(statement) as LegacyToken[]);
+  const tokens = scanModeTokens(mode, statement);
   const forest = new ChartParser(rules).parse(tokens, rootType);
   const enumeration = enumerateParses(forest.root, maxEnumeratedParses);
   const scorer = chartScorers[mode];
@@ -767,6 +871,9 @@ function runXml(statement: string): ReturnType<typeof parseXmlDocument> {
 
 function showError(message: string): void {
   activeChartResult = null;
+  renderedTree = null;
+  getElement<HTMLButtonElement>("open-tree-window").disabled = true;
+  getElement<HTMLElement>("tree-window-status").textContent = "";
   const error = getElement<HTMLDivElement>("error-message");
   error.textContent = message;
   error.hidden = false;
@@ -1333,8 +1440,8 @@ function renderEvaluation(
 }
 
 function evaluate(): void {
-  const statement = getElement<HTMLTextAreaElement>("statement").value.trim();
-  if (!statement) {
+  const statement = getElement<HTMLTextAreaElement>("statement").value;
+  if (!statement.trim()) {
     showError("Enter an expression or document to parse.");
     return;
   }
@@ -1455,6 +1562,9 @@ function layoutTree(root: ParseNode): { root: PositionedNode; width: number; hei
 }
 
 function renderTree(tree: ParseNode): void {
+  renderedTree = tree;
+  getElement<HTMLButtonElement>("open-tree-window").disabled = false;
+  getElement<HTMLElement>("tree-window-status").textContent = "";
   const container = getElement<HTMLDivElement>("tree-container");
   container.replaceChildren();
   const layout = layoutTree(tree);
@@ -1551,6 +1661,7 @@ function changeMode(mode: DemoMode): void {
         mode === "program" ? "Run program" : "Parse expression";
   renderGrammarDetails(mode);
   getElement<HTMLTextAreaElement>("statement").value = details.samples[0];
+  renderTokenization();
   document.querySelectorAll<HTMLButtonElement>(".sample-button").forEach((button, index) => {
     button.textContent = details.sampleLabels[index] ?? "Sample";
     button.hidden = index >= details.samples.length;
@@ -1573,6 +1684,13 @@ export function startDemo(): void {
     }`;
   }
   getElement<HTMLButtonElement>("run-button").addEventListener("click", evaluate);
+  getElement<HTMLButtonElement>("open-tree-window").addEventListener("click", () => {
+    if (!renderedTree) return;
+    const opened = openInteractiveTreeWindow(renderedTree);
+    getElement<HTMLElement>("tree-window-status").textContent = opened
+      ? ""
+      : "Allow pop-ups to open the interactive tree in a separate window.";
+  });
   getElement<HTMLButtonElement>("undo-learning").addEventListener("click", undoLearning);
   getElement<HTMLButtonElement>("save-semantic-feedback").addEventListener(
     "click",
@@ -1619,11 +1737,15 @@ export function startDemo(): void {
       const sample = modeDetails[currentMode].samples[Number(button.dataset.sample)];
       if (sample !== undefined) {
         getElement<HTMLTextAreaElement>("statement").value = sample;
+        renderTokenization();
         renderVariables();
         evaluate();
       }
     });
   });
-  getElement<HTMLTextAreaElement>("statement").addEventListener("input", renderVariables);
+  getElement<HTMLTextAreaElement>("statement").addEventListener("input", () => {
+    renderVariables();
+    renderTokenization();
+  });
   changeMode("language");
 }

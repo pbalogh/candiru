@@ -82,6 +82,11 @@
             <pre id="grammar-rules" class="grammar-rules"></pre>
             <ul id="grammar-checks" class="grammar-checks"></ul>
           </details>
+          <details id="tokenization-details" class="scoring-details tokenization-details">
+            <summary>Inspect tokenization</summary>
+            <p id="tokenization-intro"></p>
+            <div id="tokenization-output" class="tokenization-output" aria-live="polite"></div>
+          </details>
         </div>
 
         <div class="result-panel panel">
@@ -170,10 +175,16 @@
           <div class="tree-heading">
             <div>
               <h3>Parse tree</h3>
-              <p>The tree below shows the selected interpretation.</p>
+              <p>Open the interactive viewer for animated folding, panning, and zooming.</p>
             </div>
-            <span class="tree-legend"><i></i> syntax node <i class="legend-leaf"></i> value</span>
+            <div class="tree-heading-actions">
+              <span class="tree-legend"><i></i> syntax node <i class="legend-leaf"></i> value</span>
+              <button id="open-tree-window" class="tree-window-button" type="button" disabled>
+                Open interactive tree <span aria-hidden="true">↗</span>
+              </button>
+            </div>
           </div>
+          <p id="tree-window-status" class="tree-window-status" role="status" aria-live="polite"></p>
           <div id="tree-container" class="tree-container">
             <div class="empty-state">
               <span class="empty-glyph" aria-hidden="true">⌁</span>

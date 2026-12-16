@@ -3,9 +3,32 @@ if (!require.extensions[".ts"]) {
 }
 
 const assert = require("assert");
-const { parseXmlDocument } = require("../src/experimental/xml-parser");
+const { parseXmlDocument, scanXmlTokens } = require("../src/experimental/xml-parser");
 
 describe("XML chart parser experiment", () => {
+  it("exposes scanner tokens and source ranges for inspection", () => {
+    const tokens = scanXmlTokens("<r>x</r>");
+
+    assert.deepStrictEqual(
+      tokens.map(({ type, text, sourceStart, sourceEnd }) => ({
+        type,
+        text,
+        sourceStart,
+        sourceEnd,
+      })),
+      [
+        { type: "LT", text: "<", sourceStart: 0, sourceEnd: 1 },
+        { type: "NAME", text: "r", sourceStart: 1, sourceEnd: 2 },
+        { type: "GT", text: ">", sourceStart: 2, sourceEnd: 3 },
+        { type: "TEXT", text: "x", sourceStart: 3, sourceEnd: 4 },
+        { type: "LT", text: "<", sourceStart: 4, sourceEnd: 5 },
+        { type: "SLASH", text: "/", sourceStart: 5, sourceEnd: 6 },
+        { type: "NAME", text: "r", sourceStart: 6, sourceEnd: 7 },
+        { type: "GT", text: ">", sourceStart: 7, sourceEnd: 8 },
+      ]
+    );
+  });
+
   it("parses nested elements, attributes, text, comments, and references", () => {
     const result = parseXmlDocument(
       '<!--before--><library id="catalog"><book genre="science">A &amp; B<!-- note --><empty/></book></library><!--after-->'

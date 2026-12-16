@@ -25,7 +25,7 @@ Open the local address printed by `http-server` (usually `http://localhost:8080`
 
 The chart parser keeps multiple derivations in a packed forest rather than committing to one reduction order. A separate linear feature scorer exposes the rule, precedence, and associativity evidence used to rank parses, and supports traceable updates from explicit parse preferences. The prototype rejects empty productions and cyclic unit productions; bounded parse enumeration reports when it truncates results.
 
-The **Inspect grammar & semantic checks** disclosure shows each mode's productions and the constraints that run outside the grammar. Preference updates stay in memory for the current page session; they are not persisted or sent to a server.
+The **Inspect grammar & semantic checks** disclosure shows each mode's productions and the constraints that run outside the grammar. **Inspect tokenization** shows the active scanner's token types, source ranges, and handling of whitespace or punctuation. The parse-tree panel also opens its selected tree in a standalone interactive viewer, where nodes can be folded and the canvas panned or zoomed. Preference updates stay in memory for the current page session; they are not persisted or sent to a server.
 
 Syntax and tokenization errors are displayed in the editor. Use the mode's run button or press `Ctrl+Enter` / `⌘+Enter` to parse or evaluate.
 

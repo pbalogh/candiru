@@ -4,6 +4,7 @@ const assert = require("assert");
 const {
   describeLanguageEngine,
   parseNaturalLanguage,
+  scanNaturalLanguageTokens,
 } = require("../src/experimental/natural-language");
 
 function containsRule(tree, ruleId) {
@@ -15,6 +16,25 @@ function containsRule(tree, ruleId) {
 
 describe("Controlled-English engine experiments", () => {
   const ambiguousSentence = "John saw the man with the telescope.";
+
+  it("exposes lexical token types and source ranges for inspection", () => {
+    const tokens = scanNaturalLanguageTokens("John saw the man.");
+
+    assert.deepStrictEqual(
+      tokens.map(({ type, text, sourceStart, sourceEnd }) => ({
+        type,
+        text,
+        sourceStart,
+        sourceEnd,
+      })),
+      [
+        { type: "PROPER", text: "John", sourceStart: 0, sourceEnd: 4 },
+        { type: "VERB", text: "saw", sourceStart: 5, sourceEnd: 8 },
+        { type: "DET", text: "the", sourceStart: 9, sourceEnd: 12 },
+        { type: "NOUN", text: "man", sourceStart: 13, sourceEnd: 16 },
+      ]
+    );
+  });
 
   it("keeps noun-phrase and verb-phrase attachments in one packed chart", () => {
     const result = parseNaturalLanguage(ambiguousSentence, "FGA");
