@@ -233,7 +233,7 @@ function readName(source: string, start: number): { name: string; end: number } 
   return { name: match[0], end: start + match[0].length };
 }
 
-function tokenizeXml(source: string): ChartToken[] {
+export function scanXmlTokens(source: string): ChartToken[] {
   assertXmlCharacters(source);
   const tokens: ChartToken[] = [];
   const append = (type: string, start: number, end: number, text?: string): void => {
@@ -558,7 +558,7 @@ function firstDescendant(tree: ParseTree, type: string): ParseTree | undefined {
 }
 
 export function parseXmlDocument(source: string): XmlParseResult {
-  const tokens = tokenizeXml(source);
+  const tokens = scanXmlTokens(source);
   const forest = new ChartParser(xmlRules).parse(tokens, "XML_DOCUMENT");
   // The chart may retain structurally valid but semantically invalid trees.
   // Try a bounded number until tag-name and duplicate-attribute checks pass.

@@ -160,7 +160,7 @@ interface ScoredReading {
 const isParseTree = (child: ParseTreeChild): child is ParseTree =>
   "ruleId" in child;
 
-function tokenize(source: string): ChartToken[] {
+export function scanNaturalLanguageTokens(source: string): ChartToken[] {
   const result: ChartToken[] = [];
   const expression = /\s+|[A-Za-z]+|[.?!,]/gy;
   let cursor = 0;
@@ -544,7 +544,7 @@ export function parseNaturalLanguage(
   source: string,
   engine: LanguageEngine,
 ): LanguageExperimentResult {
-  const tokens = tokenize(source);
+  const tokens = scanNaturalLanguageTokens(source);
   const forest = new ChartParser(naturalLanguageRules).parse(tokens, "S");
   // Enumerate only a bounded number of trees; the packed forest itself keeps
   // the chart compact even when a grammar yields many derivations.
